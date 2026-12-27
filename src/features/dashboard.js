@@ -61,7 +61,6 @@ export function renderDashboard(){
     const mine=appointmentRecords().filter(a=>a.patientId===pt.id);
     const upcoming=mine.filter(a=>a.status==='Scheduled'&&a.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
     const semester=currentSemester();
-    const semesterVisits=mine.filter(a=>a.status==='Completed'&&getSemester(a.date)===semester);
     const reminders=appState.data.DB.medReminders.filter(r=>r.patientId===pt.id&&r.status==='active'&&r.endDate>=today);
     // Only a visit the dentist has completed uses up the semester limit; a booked visit counts once the patient is seen.
     const dental=dentalQuotaState(pt.id);
@@ -69,6 +68,8 @@ export function renderDashboard(){
       :dental.open?`Visit booked ${fmtDate(dental.open.date)} · counts once you're seen`
       :`${dental.limit-dental.completed} remaining this semester`;
     const visits=treatmentRecords().filter(t=>t.patientId===pt.id&&!t.archived).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
+    // A walk-in has a visit record but no appointment; a linked record is already counted by its appointment.
+    const semesterVisits=[...mine.filter(a=>a.status==='Completed'),...visits.filter(t=>!t.appointmentId)].filter(v=>getSemester(v.date)===semester);
     const followUp=visits.map(t=>t.followupDate).filter(d=>d&&d>=today).sort()[0];
     const articles=healthResourceRecords().filter(r=>r.published).sort((a,b)=>String(b.publishedAt||b.createdAt).localeCompare(String(a.publishedAt||a.createdAt))).slice(0,3);
     const next=upcoming[0];

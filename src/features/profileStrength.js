@@ -1,6 +1,7 @@
 // The patient's profile meter: a ring with the percentage, the level reached and what is left,
 // with a "Finish verification" form that asks only for the missing details.
 import {profileCompleteness} from '../domain/profile-completeness.js';
+import {YEAR_LEVELS} from './profileDetails.js';
 import {escapeHtml} from './issueReports.js';
 import {bindAction} from '../dependencies.js';
 import {navTo} from './navigationRaceProtection.js';
@@ -45,6 +46,7 @@ export function openFinishVerification(){
   const sections=[
     missing.has('contact')&&field('contact','Mobile number',`<input id="fv-contact" type="tel" inputmode="tel" maxlength="13" placeholder="09XXXXXXXXX">`),
     missing.has('personal')&&`<div class="form-row">${!pt.birthDate?field('birth','Date of birth',`<input id="fv-birth" type="date" max="${latestBirthDate(today)}">`):''}${!pt.gender?field('sex','Sex',`<select id="fv-sex"><option value="">Select</option><option>Male</option><option>Female</option></select>`):''}</div>`,
+    missing.has('year')&&field('year','Year level',`<select id="fv-year"><option value="">Select year</option>${YEAR_LEVELS.map(([n,label])=>`<option value="${n}">${label}</option>`).join('')}</select>`),
     missing.has('program')&&field('course','Course',`<input id="fv-course" maxlength="120" placeholder="e.g. BS Information Technology">`),
     missing.has('session')&&field('session','Class session',`<select id="fv-session"><option value="">Select</option><option value="Morning">Morning class</option><option value="Evening">Evening class</option></select>`),
     missing.has('address')&&field('address','Home address',`<input id="fv-address" maxlength="300" placeholder="House no., street, barangay, city">`),
@@ -78,7 +80,7 @@ async function saveFinishVerification(){
   if(given('height'))errors.height=heightValidationError(heightCm);
   if(given('weight'))errors.weight=weightValidationError(v('weight'));
   if(given('allergies'))errors.allergies=allergiesValidationError(v('allergies'));
-  const anything=['contact','birth','sex','course','session','address','ename','econtact','blood','height','weight','allergies'].some(given);
+  const anything=['contact','birth','sex','year','course','session','address','ename','econtact','blood','height','weight','allergies'].some(given);
   if(!anything){const box=document.getElementById('fv-msg');if(box)box.innerHTML='<div class="alert alert-warning show">Fill in at least one detail to save.</div>';return;}
   for(const el of document.querySelectorAll('.fv-modal .registration-field-error')){el.hidden=true;el.textContent='';}
   const problems=Object.entries(errors).filter(([,m])=>m);
@@ -94,6 +96,7 @@ async function saveFinishVerification(){
       height_cm:heightCm??unit(pt.height),weight_kg:given('weight')?v('weight'):unit(pt.weight),
       allergies:given('allergies')?v('allergies'):pt.allergies||'',medical_history:pt.medHistory||'',
       course:given('course')?v('course'):pt.course||'',major:pt.major||'',
+      ...(given('year')?{year_level:v('year')}:{}),
       ...(given('session')?{class_session:v('session')}:{}),...(given('birth')?{birth_date:v('birth')}:{}),...(given('sex')?{sex:v('sex')}:{})});
     if(given('contact')){await profileAction({action:'update_contact',contact_number:v('contact')});await refreshCurrentProfileContact();}
     await syncCurrentPatientFromSupabase();

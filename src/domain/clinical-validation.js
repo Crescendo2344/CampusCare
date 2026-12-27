@@ -79,5 +79,12 @@ export function vitalStatus(v={}){
     if(flags[key])status[key]={level:flags[key].level,label:flags[key].level==='high'?'High':'Low'};
     else if(entered[key])status[key]={level:'normal',label:'Normal'};
   }
+  // An impossible reading is never High, Low or Normal; a half-typed one gets no label yet.
+  for(const key of Object.keys(vitalSignErrors(v))){
+    const value=String(v[key]).trim();
+    const finished=key==='bp'?/\/\s*\d{2,}$|\d{4}/.test(value):value.length>1;
+    if(finished)status[key]={level:'high',label:'Invalid'};
+    else delete status[key];
+  }
   return status;
 }

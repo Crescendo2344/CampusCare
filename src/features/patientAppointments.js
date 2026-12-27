@@ -93,13 +93,15 @@ export function renderMyApptsList(appts,filter){
     page.rows.map(a=>{
       const doc=getUserById(a.doctorId);
       const canCancel=a.status==='Scheduled'&&!appointmentHasStarted(a,{today:clinicToday(),now:new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Manila',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date())});
-      const reschedule=a.status==='Scheduled'?patientRescheduleState(a):'none';
+      // A past booking the clinic has not closed must not look upcoming.
+      const overdue=a.status==='Scheduled'&&a.patientResponse!=='Awaiting'&&a.date<clinicToday();
+      const reschedule=a.status==='Scheduled'&&!overdue?patientRescheduleState(a):'none';
       const request=a.rescheduleRequest;
       return`<tr style="cursor:pointer" ${bindAction('click',(event,element)=>{viewAppt((a.id))})} title="Click to open appointment">
         <td>#${appointmentDisplayId(a)}</td><td>${escapeHtml(a.clinic||'')}</td><td>${escapeHtml(a.service||'')}</td>
-        <td>${fmtDate(a.date)}</td><td>${fmtTime(a.time)}${a.status==='Scheduled'?`<div class="text-muted queue-no">Queue No. ${queueNumber(a)}</div>`:''}</td>
+        <td>${fmtDate(a.date)}</td><td>${fmtTime(a.time)}${a.status==='Scheduled'&&!overdue?`<div class="text-muted queue-no">Queue No. ${queueNumber(a)}</div>`:''}</td>
         <td>${doc?'Dr. '+escapeHtml(doc.lname):'—'}</td>
-        <td>${a.patientResponse==='Awaiting'&&a.status==='Scheduled'?'<span class="badge badge-warning">New time proposed</span>':reschedule==='pending'?`<span class="badge badge-warning">Reschedule requested</span><div class="text-muted resched-note">To ${escapeHtml(fmtDate(request.date))} · ${escapeHtml(fmtTime(request.time))}, waiting for ${doc?'Dr. '+escapeHtml(doc.lname):'your doctor'}</div>`:statusBadge(a.status)}</td>
+        <td>${overdue?'<span class="badge badge-warning">Awaiting clinic update</span>':a.patientResponse==='Awaiting'&&a.status==='Scheduled'?'<span class="badge badge-warning">New time proposed</span>':reschedule==='pending'?`<span class="badge badge-warning">Reschedule requested</span><div class="text-muted resched-note">To ${escapeHtml(fmtDate(request.date))} · ${escapeHtml(fmtTime(request.time))}, waiting for ${doc?'Dr. '+escapeHtml(doc.lname):'your doctor'}</div>`:statusBadge(a.status)}</td>
         <td><div class="td-actions" ${bindAction('click',(event,element)=>{event.stopPropagation()})}>
           ${reschedule==='open'?`<button class="btn btn-xs btn-info" ${bindAction('click',(event,element)=>{openRescheduleModal((a.id))})}>Reschedule</button>`:''}
           ${reschedule==='pending'?`<button class="btn btn-xs" ${bindAction('click',()=>withdrawReschedule(a.id))}>Withdraw request</button>`:''}

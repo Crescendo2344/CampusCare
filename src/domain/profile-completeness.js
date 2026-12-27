@@ -26,6 +26,7 @@ export function profileCompleteness(user={},pt={}){
     {id:'photo',label:'Profile photo',done:filled(user.profilePhoto||pt.profilePhoto),by:'patient',section:'Profile Photo'},
     {id:'personal',label:'Date of birth and sex',done:filled(pt.birthDate)&&filled(pt.gender),by:'patient',section:'Finish verification'},
     ...(student?[
+      {id:'year',label:'Year level',done:filled(pt.yearLevel),by:'patient',section:'Finish verification'},
       {id:'program',label:'Course',done:filled(pt.course),by:'patient',section:'Finish verification'},
       {id:'session',label:'Class session (morning or evening)',done:filled(pt.classSession),by:'patient',section:'Finish verification'}
     ]:[]),

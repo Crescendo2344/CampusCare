@@ -51,16 +51,16 @@ export function viewAppt(id){
           ${pt&&clinicalUser?`<button class="link-btn" ${bindAction('click',()=>{closeAllModals();viewPatient(pt.id)})}><strong>${name}</strong></button>`:`<strong>${name}</strong>`}
           <span class="text-muted">${pt?`P-${patientDisplayId(pt)} · `:''}${escapeHtml(a.college||pt?.college||'—')}</span>
         </div>
-        <div class="appt-detail-status">${statusBadge(a.status)}</div>
+        <div class="appt-detail-status">${overdue&&role==='Patient'?'<span class="badge badge-warning">Awaiting clinic update</span>':statusBadge(a.status)}</div>
       </div>
-      ${overdue?'<div class="alert alert-warning show" style="display:block">This appointment date has passed but it is still marked Scheduled. Record the outcome: the doctor adds visit notes, mark it as a no-show, or return it for reappointment.</div>':''}
+      ${overdue?`<div class="alert alert-warning show" style="display:block">${role==='Patient'?'This appointment date has passed and the clinic has not recorded the outcome yet. Contact the clinic if you have questions.':'This appointment date has passed but it is still marked Scheduled. Record the outcome: the doctor adds visit notes, mark it as a no-show, or return it for reappointment.'}</div>`:''}
       ${role==='Patient'?reappointmentNoticeHtml(a,{onPickAnother:id=>{closeAllModals();openRescheduleModal(id);}}):''}
       ${a.rescheduleRequest&&['Scheduled','Confirmed'].includes(a.status)?`<div class="alert alert-warning show"><i class="bi bi-hourglass-split" aria-hidden="true"></i> Reschedule requested to <strong>${escapeHtml(fmtDate(a.rescheduleRequest.date))} · ${escapeHtml(fmtTime(a.rescheduleRequest.time))}</strong>. ${role==='Doctor'?'Approve or decline it in My Schedule.':'The current time stays until the doctor approves.'}</div>`:''}
       ${row('Clinic',escapeHtml(a.clinic||'—'))}
       ${row('Service',escapeHtml(a.service||'—'))}
       ${row('Doctor',doc?`Dr. ${escapeHtml(doc.fname+' '+doc.lname)}${doc.specialty?` · ${escapeHtml(doc.specialty)}`:''}`:'Unassigned')}
       ${row('Priority',priorityBadge(a.priority||pt?.personType||''))}
-      ${a.status==='Scheduled'?row('Queue',escapeHtml(queueLabel(a))):''}
+      ${a.status==='Scheduled'&&!overdue?row('Queue',escapeHtml(queueLabel(a))):''}
       ${row('Chief complaint',escapeHtml(a.reason||'—'))}
       ${a.notes?row('Notes',escapeHtml(a.notes)):''}
       ${role==='Staff'||role==='Doctor'?triageVitalsPanelHtml(a,{onEdit:allowed.vitals?()=>{closeAllModals();openTriageVitalsModal(a.id,{returnToDetails:true});}:null}):''}

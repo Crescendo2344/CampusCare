@@ -13,6 +13,10 @@ test('the patient dashboard counts only completed dental visits toward the semes
   assert.match(quota,/const completed=dental\.filter\(a=>a\.status==='Completed'&&getSemester\(a\.date\)===sem\)\.length/);
 });
 
+test('the patient dashboard semester count includes walk-ins without counting a booked visit twice',()=>{
+  assert.match(dashboard,/const semesterVisits=\[\.\.\.mine\.filter\(a=>a\.status==='Completed'\),\.\.\.visits\.filter\(t=>!t\.appointmentId\)\]\.filter\(v=>getSemester\(v\.date\)===semester\)/);
+});
+
 test('every Patient Visits chart plots completed visits, not bookings',()=>{
   assert.match(dashboard,/const globalTrend=dashboardRangeCounts\(a=>a\.status==='Completed'\)/);
   assert.match(dashboard,/const visitTrend=dashboardRangeCounts\(a=>a\.doctorId===appState\.auth\.currentUser\.id&&a\.status==='Completed'\)/);
