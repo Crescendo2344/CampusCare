@@ -286,9 +286,6 @@ nav svg{width:15px;height:15px;flex-shrink:0;stroke-width:1.8}
 /* ===MAIN=== */
 #main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;min-width:0;min-height:100vh}
 .top-bar{height:var(--header-h);min-height:var(--header-h);flex-shrink:0;background:var(--glass-surface);backdrop-filter:blur(var(--glass-blur)) saturate(180%);-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(180%);border-bottom:1px solid var(--glass-border-soft);display:flex;align-items:center;padding:0 1.25rem;gap:.75rem;position:sticky;top:0;z-index:50;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 4px 20px rgba(10,30,50,.06)}
-.top-bar h2{font-size:1.4rem;font-weight:800;flex:0 1 auto;margin:0;color:var(--ink)}
-.top-bar h2 i{margin-right:.4rem}
-@media (min-width:769px){.top-bar h2{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}}
 .top-bar-actions{display:flex;align-items:center;gap:.5rem;min-width:0}
 #top-date{font-size:1rem;font-weight:500;color:var(--ink);white-space:nowrap;flex-shrink:0;margin-right:auto}
 .top-bar #notif-btn,.top-bar #attn-btn{width:3rem;height:3rem;flex:0 0 3rem;font-size:1.6rem;color:var(--ink)}
@@ -301,13 +298,11 @@ nav svg{width:15px;height:15px;flex-shrink:0;stroke-width:1.8}
 .dashboard-a-main>:only-child{grid-column:1/-1}
 @media(max-width:768px){
   .top-bar{padding:0 .55rem;gap:.4rem}
-  .top-bar h2{font-size:.76rem;flex:0 1 auto;max-width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .top-bar-actions{gap:.35rem;flex:1;justify-content:flex-end}
   #top-date{font-size:.65rem}
   .notif-btn{position:relative;padding:.3rem}
 }
 @media(max-width:430px){
-  .top-bar h2{max-width:70px;font-size:.7rem}
   #top-date{font-size:.6rem}
 }
 .notif-btn{
