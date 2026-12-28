@@ -2042,7 +2042,3 @@ input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
 input.scan-mismatch{border-color:var(--warning,#b26b00)!important;box-shadow:0 0 0 3px rgba(178,107,0,.18)!important}
 .registration-scan-note.busy{color:var(--ink-muted)}
 input.scan-filled,select.scan-filled{box-shadow:0 0 0 2px var(--primary);transition:box-shadow .4s}
-/* Account Settings: cards only as wide as their content needs, centered. */
-.grid-2.acc-grid{grid-template-columns:repeat(2,minmax(0,36rem));justify-content:center}
-#app-content:has(>.acc-grid)>:not(.acc-grid){max-width:calc(72rem + 1rem);margin-inline:auto}
-@media(max-width:768px){.grid-2.acc-grid{grid-template-columns:minmax(0,36rem)}#app-content:has(>.acc-grid)>:not(.acc-grid){max-width:36rem}}
