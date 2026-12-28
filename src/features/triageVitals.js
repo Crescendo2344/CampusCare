@@ -61,7 +61,7 @@ export function openTriageVitalsModal(apptId,{returnToDetails=false}={}){
     return;
   }
   const pt=getPatientById(a.patientId),doc=getUserById(a.doctorId),v=a.triageVitals||{};
-  const field=([key,label,unit,placeholder,mode])=>`<div class="form-group tv-vital" data-vital="${key}"><label for="tv-${key}">${label} <span class="tv-unit">${unit}</span><span class="tv-flag" hidden></span></label><input id="tv-${key}" ${mode?`inputmode="${mode}"`:''} placeholder="${placeholder}" autocomplete="off" value="${escapeHtml(v[key]||'')}"><p class="registration-field-error" id="tv-${key}-error" aria-live="polite" hidden></p></div>`;
+  const field=([key,label,unit,placeholder,mode])=>`<div class="form-group tv-vital" data-vital="${key}"><label for="tv-${key}">${label} <span class="tv-unit">${unit}</span></label><input id="tv-${key}" ${mode?`inputmode="${mode}"`:''} placeholder="${placeholder}" autocomplete="off" value="${escapeHtml(v[key]||'')}"><span class="tv-flag" hidden></span><pclass="registration-field-error" id="tv-${key}-error" aria-live="polite" hidden></p></div>`;
   openModal(`<div class="modal tv-modal">
     <div class="modal-header"><div><h3>Triage vital signs</h3>
       <span class="tv-meta">Appointment #${appointmentDisplayId(a)} · ${escapeHtml(fmtDate(a.date))} ${escapeHtml(fmtTime(a.time))}${doc?` · Dr. ${escapeHtml(doc.fname+' '+doc.lname)}`:''}</span></div>

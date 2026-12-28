@@ -1,75 +1,34 @@
-// Clinic Calendar & Queue (Staff and Doctors), shown on the Appointments page.
+// Clinic Calendar & Queue (Staff and Doctors), shown on the Dashboard.
 // A month of the person's own clinic's bookings, and the selected day's queue in the order patients are
 // seen. Medical Clinic people see only Medical bookings and Dental Clinic people only Dental ones; the
 // database enforces the same rule (staff read their clinic's appointments, doctors their own).
 import {state as appState} from '../app/state.js';
-import {captureCampusPageToken,isCampusPageCurrent} from './navigationRaceProtection.js';
-import {showDatabaseSkeleton} from './loadingSkeletons.js';
-import {appointmentDisplayId,appointmentRecords,syncAppointmentContext} from './appointmentService.js';
-import {apptActionButtons,apptMenuHtml,appointmentAllowedActions,clinicNow} from './appointments.js';
-import {viewAppt} from './appointmentDetails.js';
-import {openBookApptModal} from './bookingForm.js';
+import {appointmentDisplayId,appointmentRecords} from './appointmentService.js';
+import {clinicNow} from './appointments.js';
 import {escapeHtml} from './issueReports.js';
 import {getPatientById,getUserById} from './documentScanner.js';
 import {patientAvatarHtml} from './patientManagement.js';
 import {patientDisplayId} from './patientService.js';
 import {viewPatient} from './patientForm.js';
 import {clinicToday} from './scheduleAndDrafts.js';
-import {fmtDate,fmtTime,priorityBadge,statusBadge} from './inputValidation.js';
-import {triageVitalsChipHtml} from './triageVitals.js';
+import {fmtDate,fmtTime,priorityBadge} from './inputValidation.js';
 import {calendarClinicFor,calendarScope,dayCounts,dayQueue,monthGrid,nowServing,shiftMonth} from '../domain/clinic-calendar.js';
 import {bindAction} from '../dependencies.js';
 
 const st=()=>appState.clinicCalendar;
 const WEEKDAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-
-// `host`: the element inside the Appointments page that shows the calendar (its data is already loaded).
-export async function renderClinicCalendar({host=null}={}){
-  const c=host||document.getElementById('app-content');
-  const account=appState.auth.currentUser;
-  const clinic=calendarClinicFor(account);
-  if(!clinic){
-    c.innerHTML=`<div class="empty-state"><i class="bi bi-calendar-x" aria-hidden="true" style="font-size:1.6rem"></i><p>${account?.role==='Staff'
-      ?'Your account is not assigned to the Medical or Dental Clinic yet. Ask the administrator to set your clinic.'
-      :'The Clinic Calendar & Queue is for Medical and Dental Clinic staff and doctors.'}</p></div>`;
-    return;
-  }
-  const pageToken=captureCampusPageToken();
-  if(account._realSupabase&&!host){
-    if(!document.getElementById('cq-root'))showDatabaseSkeleton('table');
-    try{await syncAppointmentContext();}
-    catch(e){
-      if(!isCampusPageCurrent('clinic-calendar',pageToken))return;
-      console.error('Clinic calendar sync:',e);
-      c.innerHTML=`<div class="alert alert-danger show">${escapeHtml(e?.message||'Unable to load the clinic calendar.')}</div><button class="btn btn-sm" ${bindAction('click',()=>renderClinicCalendar())}>Retry</button>`;
-      return;
-    }
-    if(!isCampusPageCurrent('clinic-calendar',pageToken))return;
-  }
-  const s=st(),today=clinicToday();
-  s.date=s.date||today;s.month=s.month||s.date.slice(0,7);
-  const isDental=clinic==='Dental Clinic';
-  c.innerHTML=`<div id="cq-root" class="cq-root">
-    <div class="cq-head">
-      <div><span class="badge ${isDental?'badge-info':'badge-success'} cq-clinic"><i class="bi ${isDental?'bi-emoji-smile':'bi-hospital'}" aria-hidden="true"></i> ${escapeHtml(clinic)}</span>
-        <p class="text-muted cq-scope">${account.role==='Doctor'?'Your own bookings only.':`Bookings of the ${escapeHtml(clinic)} only.`}</p></div>
-      <div class="cq-head-actions">
-        <button class="btn btn-sm" ${bindAction('click',()=>{s.date=today;s.month=today.slice(0,7);paint();})}><i class="bi bi-calendar-event" aria-hidden="true"></i> Today</button>
-        ${account.role==='Staff'&&!host?`<button class="btn btn-primary btn-sm" ${bindAction('click',()=>openBookApptModal())}>+ Book Appointment</button>`:''}
-      </div>
-    </div>
-    <div class="cq-layout">
-      <section class="card cq-calendar" aria-labelledby="cq-month-title"><div id="cq-month"></div></section>
-      <section class="card cq-day" aria-labelledby="cq-day-title"><div id="cq-queue"></div></section>
-    </div>
-  </div>`;
-  paint();
-}
+// Status colours match the calendar legend.
+const STATUS_COLOR={Scheduled:'warning',Completed:'success','No-show':'danger'};
 
 function scopedRows(){return calendarScope(appointmentRecords(),appState.auth.currentUser);}
 function paint(){renderMonth();renderQueue();}
-// Redraw from the records already loaded (no reload), e.g. after the selected day changes elsewhere.
-export function repaintClinicCalendar(){if(document.getElementById('cq-root'))paint();}
+// The month and the chosen day's queue on the Dashboard (its records are already loaded).
+export function renderDashboardCalendar(){
+  if(!calendarClinicFor(appState.auth.currentUser))return;
+  const s=st(),today=clinicToday();
+  s.date=s.date||today;s.month=s.month||s.date.slice(0,7);
+  paint();
+}
 
 function renderMonth(){
   const el=document.getElementById('cq-month');if(!el)return;
@@ -108,17 +67,16 @@ function renderQueue(){
   const row=a=>{
     const pt=getPatientById(a.patientId),doc=getUserById(a.doctorId);
     const name=pt?`${pt.lname}, ${pt.fname}`:'Unknown patient';
-    const {primary,more}=apptActionButtons(a,appointmentAllowedActions(a));
+    const tag=priorityBadge(a.priority||pt?.personType||'');
     const cls=['cq-item',a.status==='Scheduled'?'waiting':a.status==='Completed'?'done':a.status==='No-show'?'noshow':'cancelled',serving?.id===a.id?'serving':''].filter(Boolean).join(' ');
     return `<li class="${cls}">
       <div class="cq-no" aria-label="${a.queueNo?`Queue number ${a.queueNo}`:'Cancelled'}">${a.queueNo?`No. ${a.queueNo}`:'—'}</div>
-      <div class="cq-main" ${bindAction('click',()=>viewAppt(a.id))}>
+      <div class="cq-main">
         <div class="cq-time"><strong>${fmtTime(a.time)}</strong> <span class="text-muted">#${appointmentDisplayId(a)}</span>${serving?.id===a.id?' <span class="badge badge-warning">Now serving</span>':''}</div>
-        <div class="pt-identity">${pt?patientAvatarHtml(pt,32):''}<div>${pt?`<button type="button" class="link-btn" ${bindAction('click',(event)=>{event.stopPropagation();viewPatient(pt.id)})}><strong>${escapeHtml(name)}</strong></button>`:`<strong>${escapeHtml(name)}</strong>`}
-          <div class="text-muted">${pt?`P-${patientDisplayId(pt)} · `:''}${escapeHtml(a.college||pt?.college||'—')}</div></div></div>
-        <div class="cq-meta"><span>${escapeHtml(a.service||'—')}</span>${doctorView?'':`<span>${doc?`Dr. ${escapeHtml(doc.fname+' '+doc.lname)}`:'Unassigned'}</span>`}${priorityBadge(a.priority||pt?.personType||'')}</div>
+        <div class="pt-identity">${pt?patientAvatarHtml(pt,32):''}<div>${pt?`<button type="button" class="link-btn" ${bindAction('click',(event)=>{event.stopPropagation();viewPatient(pt.id)})}><strong>${escapeHtml(name)}</strong></button>`:`<strong>${escapeHtml(name)}</strong>`} <span class="badge badge-${STATUS_COLOR[a.status]||'gray'}">${escapeHtml(a.status)}</span>
+          <div class="text-muted">${pt?`P-${patientDisplayId(pt)} · `:''}${escapeHtml(a.college||pt?.college||'—')} ${tag}</div>
+          <div class="text-muted">${escapeHtml(a.service||'—')}${doctorView||!doc?'':` · Dr. ${escapeHtml(doc.lname)}`}</div></div></div>
       </div>
-      <div class="cq-side">${statusBadge(a.status)}${triageVitalsChipHtml(a)}<div class="td-actions">${primary}${apptMenuHtml(more,`appointment #${appointmentDisplayId(a)}`)}</div></div>
     </li>`;
   };
   el.innerHTML=`<div class="cq-day-head"><div><h3 id="cq-day-title">${rel}${escapeHtml(fmtDate(s.date))}</h3>

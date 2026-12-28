@@ -11,10 +11,11 @@ import {closeForgotPassword,hideRecoveryPasswordChecklist,logout,openForgotPassw
 import {recheckNameMatch,sanitizeRegistrationId,updateRegistrationIdentityFields} from './documentScanner.js';
 import {openCampusDatePicker} from './datePicker.js';
 import {openCamera} from '../app/optional-features.js';
-import {handleTopSearchKey,renderTopSearch,toggleSidebar} from './topbarAndNavigation.js';
+import {toggleSidebar} from './topbarAndNavigation.js';
 import {openProfileDetails} from './accountSettings.js';
 import {markAllRead,setNotificationFilter,toggleNotifPanel} from './assistant.js';
 import {navTo} from './navigationRaceProtection.js';
+import {updateAttention} from './dashboard.js';
 import {handleRegistrationIdUpload,selectRegistrationIdSide,setVerificationScope} from './idVerification.js';
 import {registerNamedAction} from '../dependencies.js';
 import {prepareRegistrationCaptcha,resetRegistrationCaptcha} from '../verification/registration-captcha.js';
@@ -89,9 +90,7 @@ export function initializeFeature(){
   registerNamedAction('shell-50',(event,element)=>{logout()});
   registerNamedAction('shell-51',(event,element)=>{toggleTheme()});
   registerNamedAction('shell-52',(event,element)=>{toggleSidebar()});
-  registerNamedAction('shell-53',(event,element)=>{renderTopSearch(element.value)});
-  registerNamedAction('shell-54',(event,element)=>{handleTopSearchKey(event)});
-  registerNamedAction('shell-55',(event,element)=>{renderTopSearch(element.value)});
+  registerNamedAction('shell-attn',()=>updateAttention());
   registerNamedAction('shell-56',(event,element)=>{ringBell();toggleNotifPanel()});
   registerNamedAction('shell-57',(event,element)=>{markAllRead()});
   registerNamedAction('notif-filter-all',()=>setNotificationFilter('all'));

@@ -73,17 +73,16 @@ export async function renderDoctorSchedule(){
     <div class="grid-2">
       <div class="card">
         <div class="card-header"><h3>Today – ${fmtDate(appState.clinicInformation.TODAY)}</h3><button class="btn btn-sm btn-danger" title="Return a day's remaining appointments for reappointment" ${bindAction('click',()=>openEmergencyModal())}><i class="bi bi-exclamation-octagon" aria-hidden="true"></i> Emergency</button></div>
-        ${today.length?`<div class="timeline">${today.sort((a,b)=>a.time.localeCompare(b.time)).map(a=>{const pt=getPatientById(a.patientId);return`<div class="tl-item" style="cursor:pointer" ${bindAction('click',(event,element)=>{viewAppt((a.id))})} title="Open appointment"><div class="tl-dot" style="background:${a.status==='Completed'?'#639922':'var(--primary)'}"></div><div class="tl-content"><div class="fw-500">${fmtTime(a.time)} – ${pt?pt.fname+' '+pt.lname:'Unknown'}</div><div class="text-muted">${a.service} ${collegeBadge(a.college)}</div></div></div>`;}).join('')}</div>`:
+        ${today.length?`<div class="timeline">${today.sort((a,b)=>a.time.localeCompare(b.time)).map(a=>{const pt=getPatientById(a.patientId);return`<div class="tl-item" style="cursor:pointer" ${bindAction('click',(event,element)=>{viewAppt((a.id))})} title="Open appointment"><div class="tl-dot" style="background:${a.status==='Completed'?'#639922':'var(--primary)'}"></div><div class="tl-content"><div class="fw-500">${fmtTime(a.time)} – ${escapeHtml(pt?pt.fname+' '+pt.lname:'Unknown')}</div><div class="text-muted">${escapeHtml(a.service)} ${collegeBadge(a.college)}</div></div></div>`;}).join('')}</div>`:
         '<div class="empty-state"><p>No patients today.</p></div>'}
       </div>
       <div class="card">
-        <div class="card-header"><h3>My Work Schedule</h3></div>
+        <div class="card-header"><h3>My Work Schedule</h3><button class="btn btn-sm btn-info" ${bindAction('click',()=>openScheduleChangeRequest())}>Request schedule change</button></div>
         <div class="info-row"><span class="info-label">Clinic</span><span class="info-val">${appState.auth.currentUser.specialty==='Dental'?'Dental Clinic':'Medical Clinic'} · ${escapeHtml(appState.auth.currentUser.specialty||'General Medicine')}</span></div>
         <div class="info-row"><span class="info-label">Work days</span><span class="info-val">${escapeHtml((appState.auth.currentUser.workDays||[]).join(', ')||'—')}</span></div>
         <div class="info-row"><span class="info-label">Hours</span><span class="info-val">${fmtTime(appState.auth.currentUser.startTime||'08:00')} – ${fmtTime(appState.auth.currentUser.endTime||'17:00')}</span></div>
         <div class="info-row"><span class="info-label">Appointment length</span><span class="info-val">${appState.auth.currentUser.slotDuration||60} minutes</span></div>
         <div class="info-row"><span class="info-label">Patients per day</span><span class="info-val">Up to ${appState.auth.currentUser.maxPatients||20}</span></div>
-        <div style="margin-top:.75rem"><button class="btn btn-sm btn-info" ${bindAction('click',()=>openScheduleChangeRequest())}>Request schedule change</button></div>
       </div>
     </div>
     <div class="card">
@@ -181,7 +180,7 @@ export function approveLeaveRequest(reqId,note=''){
   if(appointmentRecords().some(a=>a.doctorId===req.doctorId&&a.date===req.date&&['Scheduled','Pending','Confirmed'].includes(a.status))){toast('Reschedule booked patients before approving this day off.','warning');return;}
   showConfirmDialog({
     title:'Approve Day Off',
-    message:`Approve ${doc?'<strong>'+docName(doc)+'</strong>':'this doctor'}'s day off on ${fmtDate(req.date)}?`,
+    message:`Approve ${doc?'<strong>'+escapeHtml(docName(doc))+'</strong>':'this doctor'}'s day off on ${fmtDate(req.date)}?`,
     confirmLabel:'Approve',
     onConfirm:async()=>{
       try{
@@ -216,7 +215,7 @@ export function rejectLeaveRequest(reqId,note=''){
   if(appState.auth.currentUser?.role!=='Administrator'||req.status!=='Pending'){toast('Only administrators can review pending requests.','warning');return;}
   showConfirmDialog({
     title:'Reject Day Off Request',
-    message:`Reject this day off request${doc?' for <strong>'+docName(doc)+'</strong>':''}?`,
+    message:`Reject this day off request${doc?' for <strong>'+escapeHtml(docName(doc))+'</strong>':''}?`,
     confirmLabel:'Reject',
     danger:true,
     onConfirm:async()=>{
@@ -246,7 +245,7 @@ export function removeDoctorLeave(id){
 
   showConfirmDialog({
     title:'Cancel Approved Day Off',
-    message:`Cancel this approved day off${doc?' for <strong>'+docName(doc)+'</strong>':''} on ${fmtDate(l.date)}? Booking availability for that date will reopen.`,
+    message:`Cancel this approved day off${doc?' for <strong>'+escapeHtml(docName(doc))+'</strong>':''} on ${fmtDate(l.date)}? Booking availability for that date will reopen.`,
     confirmLabel:'Cancel Day Off',
     danger:true,
     onConfirm:async()=>{

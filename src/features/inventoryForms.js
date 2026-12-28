@@ -28,7 +28,7 @@ export function openInvModal(id=null){
         <label>Item Photo</label>
         <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
           <div id="im-photo-wrap" style="width:60px;height:60px;border-radius:12px;background:var(--overlay);border:1px solid var(--glass-border-soft);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0">
-            ${it&&it.photo?`<img src="${it.photo}" style="width:100%;height:100%;object-fit:cover">`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:26px;height:26px;color:var(--ink-muted)"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14M14 8h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>`}
+            ${it&&it.photo?`<img src="${escapeHtml(it.photo)}" style="width:100%;height:100%;object-fit:cover">`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:26px;height:26px;color:var(--ink-muted)"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14M14 8h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>`}
           </div>
           <button type="button" class="btn btn-sm" ${bindAction('click',(event,element)=>{document.getElementById('im-photo-file').click()})}>Upload Photo</button>
           <button type="button" class="btn btn-sm btn-info" ${bindAction('click',(event,element)=>{openCamera('invitem')})}><i class="bi bi-camera" aria-hidden="true"></i> Use Camera</button>

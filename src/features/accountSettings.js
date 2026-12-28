@@ -12,7 +12,6 @@ import {openPrivacyNotice} from './loginLockout.js';
 import {openPrivacyRequestModal} from './privacy.js';
 import {openCookiePolicy,openTermsOfService} from './legalPages.js';
 import {hideAlert,setThemePreference,showConfirmDialog,themePreference,toast} from './theme.js';
-import {signatureCardHtml} from './eSignature.js';
 import {bindAction} from '../dependencies.js';
 import {patientDisplayId} from './patientService.js';
 import {healthDetailsCard,programEditFields,programViewTiles,registrationDetailsCard} from './profileDetails.js';
@@ -92,6 +91,7 @@ function setAccountEditing(editing,reset=false){
     }
     hideAlert(document.getElementById('acc-msg'));
   }
+  document.getElementById('account-edit-button').hidden=editing;
   document.getElementById('acc-view-fields').hidden=editing;
   document.getElementById('acc-edit-fields').hidden=!editing;
   if(editing)document.getElementById('acc-contact')?.focus();
@@ -104,7 +104,7 @@ function setPasswordEditing(editing,reset=false){
     updateAccountPasswordStrength();
     checkPasswordConfirmation(false);
   }
-  document.getElementById('pw-view-fields').hidden=editing;
+  document.getElementById('pw-open-button').hidden=editing;
   document.getElementById('pw-edit-fields').hidden=!editing;
   if(editing)document.getElementById('pw-cur')?.focus();
 }
@@ -118,7 +118,7 @@ export function renderMyAccount(){
   const pt=appState.auth.currentPatient;
   c.innerHTML=`
     ${profileStrengthCardHtml(u,pt)}
-    <div class="grid-2">
+    <div class="grid-2 acc-grid">
       <div>
         <div class="card">
           <div class="card-header"><h3>Profile Photo</h3></div>
@@ -135,7 +135,7 @@ export function renderMyAccount(){
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><h3>Profile Information</h3></div>
+          <div class="card-header"><h3>Profile Information</h3><button class="btn btn-sm" id="account-edit-button" ${bindAction('click',()=>{setAccountEditing(true)})}><i class="bi bi-pencil" aria-hidden="true"></i> Edit</button></div>
           <div id="acc-msg"></div>
           <div class="form-row">
             <div class="form-group"><label>First Name</label><input id="acc-fname" value="${escapeHtml(u.fname)}" disabled></div>
@@ -149,7 +149,6 @@ export function renderMyAccount(){
               ${userDetailField('Contact No.',u.contact||'')}
               ${programViewTiles(pt)}
             </div>
-            <button class="btn btn-sm" id="account-edit-button" style="margin-top:.8rem" ${bindAction('click',()=>{setAccountEditing(true)})}><i class="bi bi-pencil" aria-hidden="true"></i> Edit</button>
           </div>
           <div id="acc-edit-fields" hidden>
             <div class="form-row">
@@ -169,12 +168,10 @@ export function renderMyAccount(){
               <h3>Change Password</h3>
               <div class="tech-note">For account security, a password can be changed only once every 7 days.</div>
             </div>
+            <button class="btn btn-sm" id="pw-open-button" ${bindAction('click',()=>setPasswordEditing(true))}><i class="bi bi-pencil" aria-hidden="true"></i> Change</button>
           </div>
           <div id="pw-msg"></div>
           <div id="pw-cooldown-note" hidden></div>
-          <div id="pw-view-fields">
-            <button class="btn btn-sm" ${bindAction('click',()=>setPasswordEditing(true))}><i class="bi bi-pencil" aria-hidden="true"></i> Change</button>
-          </div>
           <div id="pw-edit-fields" hidden>
           <div class="form-group">
             <label>Current Password</label>
@@ -217,7 +214,6 @@ export function renderMyAccount(){
             ${statusTile('Last login',escapeHtml(formatLastLogin(u.lastLogin)),true)}
           </div>
         </div>
-        ${signatureCardHtml()}
         <div class="card">
           <div class="card-header">
             <div>

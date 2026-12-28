@@ -215,12 +215,12 @@ Deno.serve(async(req:Request)=>{
     if(sameBirthdayError)throw sameBirthdayError;
     const existing=existingRegistrationFor((sameBirthday||[]).map((row:any)=>row.users).filter(Boolean),{first_name:metadata.first_name,last_name:metadata.last_name});
     if(existing)return json({error:existing.error,code:existing.code},409);
-    const {data:existingEmail}=await adminClient.from("users").select("user_id").ilike("email",email).limit(1);
+    const {data:existingEmail}=await adminClient.from("users").select("user_id").ilike("email",email.replace(/[\\%_]/g,"\\$&")).limit(1);
     if(existingEmail?.length) return json({error:"This email address is already registered.",field_errors:{email:"This email address is already registered. Log in or use Forgot password."}},409);
     const {data:existingId}=await adminClient.from("users").select("user_id").eq("id_number",schoolId).limit(1);
     if(existingId?.length) return json({error:"This ID number is already registered.",field_errors:{id_number:"This ID number is already registered. Contact the clinic if this is a mistake."}},409);
     if(username){
-      const {data:existingUsername}=await adminClient.from("users").select("user_id").ilike("username",username).limit(1);
+      const {data:existingUsername}=await adminClient.from("users").select("user_id").ilike("username",username.replace(/[\\%_]/g,"\\$&")).limit(1);
       if(existingUsername?.length) return json({error:"This username is already taken.",field_errors:{username:"This username is already taken. Try another one."}},409);
     }
 

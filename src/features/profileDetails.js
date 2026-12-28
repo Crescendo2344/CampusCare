@@ -1,6 +1,7 @@
 // profileDetails: what a person gave at registration, shown back on their profile, and the health and
 // emergency details a patient fills in afterwards (registration does not ask for them).
 import {mobileValidationError} from '../../supabase/functions/_shared/contact-validation.js';
+import {schoolIdValidationError,usernameValidationError} from '../../supabase/functions/_shared/registration-validation.js';
 import {clinicForSpecialization} from '../../supabase/functions/_shared/clinic-services.js';
 import {state as appState} from '../app/state.js';
 import {escapeHtml} from './issueReports.js';
@@ -8,6 +9,8 @@ import {fmtDate} from './inputValidation.js';
 import {userDetailField} from './userManagement.js';
 import {patientAction,syncCurrentPatientFromSupabase} from './patientService.js';
 import {toast} from './theme.js';
+import {persistDB} from './persistence.js';
+import {profileAction} from './workflowRequests.js';
 import {bindAction} from '../dependencies.js';
 import {ageFromBirthDate} from '../domain/patient-records.js';
 
@@ -16,7 +19,7 @@ const idLabel=type=>type==='Student'?'Student ID No.':'Employee ID No.';
 const numeric=v=>String(v||'').replace(/[^\d.]/g,'');
 const unitLabel=type=>type==='Non-Teaching Personnel'?'Department':'College';
 
-// Every answer from the registration form appears here, read-only (the clinic verified them).
+// A patient's registration answers are read-only (the clinic verified them); work accounts can edit theirs.
 export function registrationDetailsCard(u,pt){
   if(u.role==='Patient'){
     const type=u.personType||pt?.personType||'';
@@ -40,9 +43,53 @@ export function registrationDetailsCard(u,pt){
     fields.push(userDetailField('Services rendered',(u.servicesRendered||[]).join(', '),true));
   }
   return `<div class="card" id="acc-registration">
-    <div class="card-header"><h3>Work Details</h3></div>
-    <div class="user-detail-fields">${fields.join('')}</div>
+    <div class="card-header"><h3>Work Details</h3><button class="btn btn-sm" id="wd-open-button" ${bindAction('click',()=>setWorkEditing(true))}><i class="bi bi-pencil" aria-hidden="true"></i> Edit</button></div>
+    <div id="wd-msg"></div>
+    <div id="wd-view">
+      <div class="user-detail-fields work-details">${fields.join('')}</div>
+    </div>
+    <div id="wd-edit" hidden>
+      <div class="form-row">
+        <div class="form-group"><label for="wd-username">Username</label><input id="wd-username" maxlength="20" autocomplete="username" value="${escapeHtml(u.username||'')}"></div>
+        <div class="form-group"><label for="wd-empno">Employee ID No.</label><input id="wd-empno" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 digits" value="${escapeHtml(u.idNo||'')}"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" id="wd-save" ${bindAction('click',()=>saveWorkDetails())}>Save Changes</button>
+      <button class="btn btn-sm" ${bindAction('click',()=>setWorkEditing(false))}>Cancel</button>
+    </div>
   </div>`;
+}
+
+function setWorkEditing(editing){
+  const card=document.getElementById('acc-registration');
+  if(!card)return;
+  if(!editing){card.outerHTML=registrationDetailsCard(appState.auth.currentUser);return;}
+  document.getElementById('wd-open-button').hidden=true;
+  document.getElementById('wd-view').hidden=true;
+  document.getElementById('wd-edit').hidden=false;
+  document.getElementById('wd-username')?.focus();
+}
+
+async function saveWorkDetails(){
+  const u=appState.auth.currentUser;
+  const username=document.getElementById('wd-username').value.trim(),idNo=document.getElementById('wd-empno').value.trim();
+  const msg=document.getElementById('wd-msg'),btn=document.getElementById('wd-save');
+  const fail=text=>{msg.innerHTML=`<div class="alert alert-danger show">${escapeHtml(text)}</div>`;};
+  const usernameChanged=username!==String(u.username||''),idChanged=idNo!==String(u.idNo||'');
+  const invalid=(usernameChanged&&usernameValidationError(username))||(idChanged&&schoolIdValidationError(idNo,'Employee'));
+  if(invalid){fail(invalid);return;}
+  if(!usernameChanged&&!idChanged){setWorkEditing(false);return;}
+  msg.innerHTML='';
+  btn.disabled=true;btn.textContent='Saving…';
+  try{
+    if(u._realSupabase)await profileAction({action:'update_work_details',username,id_number:idNo});
+    for(const record of [u,...appState.data.DB.users.filter(x=>x.id===u.id)])Object.assign(record,{username,idNo});
+    if(!u._realSupabase)persistDB();
+    toast('Your details were saved.','success');
+    setWorkEditing(false);
+  }catch(error){
+    fail(error?.message||'Your details could not be saved.');
+    btn.disabled=false;btn.textContent='Save Changes';
+  }
 }
 
 export function healthDetailsCard(pt){
@@ -50,7 +97,7 @@ export function healthDetailsCard(pt){
   const val=v=>escapeHtml(v||'');
   const missing=!pt.address;
   return `<div class="card" id="acc-health">
-    <div class="card-header"><div><h3>Emergency Details</h3><div class="tech-note">Who the clinic should contact in an emergency. Keep them up to date.</div></div></div>
+    <div class="card-header"><div><h3>Emergency Details</h3><div class="tech-note">Who the clinic should contact in an emergency. Keep them up to date.</div></div><button class="btn btn-sm" id="hd-open-button" ${bindAction('click',()=>setHealthEditing(true))}><i class="bi bi-pencil" aria-hidden="true"></i> Edit</button></div>
     ${missing?'<div class="alert alert-warning show" style="display:block">Please add your home address. The emergency contact is optional.</div>':''}
     <div id="acc-health-msg"></div>
     <div id="hd-view-fields">
@@ -59,7 +106,6 @@ export function healthDetailsCard(pt){
         ${userDetailField('Emergency contact name',pt.emergencyName)}
         ${userDetailField('Emergency contact no.',pt.emergencyContact)}
       </div>
-      <button class="btn btn-sm" style="margin-top:.8rem" ${bindAction('click',()=>setHealthEditing(true))}><i class="bi bi-pencil" aria-hidden="true"></i> Edit</button>
     </div>
     <div id="hd-edit-fields" hidden>
       <div class="form-row">
@@ -78,6 +124,7 @@ function setHealthEditing(editing){
   const card=document.getElementById('acc-health');
   if(!pt||!card)return;
   if(!editing){card.outerHTML=healthDetailsCard(pt);return;}
+  document.getElementById('hd-open-button').hidden=true;
   document.getElementById('hd-view-fields').hidden=true;
   document.getElementById('hd-edit-fields').hidden=false;
   document.getElementById('hd-address')?.focus();

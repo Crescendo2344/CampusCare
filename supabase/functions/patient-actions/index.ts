@@ -182,8 +182,8 @@ Deno.serve(async(req)=>{
       if(frontData===backData)return json({error:"Use different photos for the front and back of the ID."},400);
 
       const [{data:emailExists},{data:userExists},{data:idExists}]=await Promise.all([
-        admin.from("users").select("user_id").ilike("email",email).limit(1),
-        admin.from("users").select("user_id").ilike("username",username).limit(1),
+        admin.from("users").select("user_id").ilike("email",email.replace(/[\\%_]/g,"\\$&")).limit(1),
+        admin.from("users").select("user_id").ilike("username",username.replace(/[\\%_]/g,"\\$&")).limit(1),
         admin.from("users").select("user_id").eq("id_number",idNumber).limit(1)
       ]);
       const duplicates:Record<string,string>={};

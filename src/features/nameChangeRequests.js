@@ -26,8 +26,8 @@ export function openNameChangeRequest(){
       <div id="ncr-msg"></div>
       <p class="form-note" style="margin-bottom:.7rem">For security, name changes must be reviewed by an administrator. We'll notify you by email once it's approved.</p>
       <div class="form-row">
-        <div class="form-group"><label>Requested First Name</label><input id="ncr-fname" value="${appState.auth.currentUser.fname}" ${bindAction('input',(event,element)=>{sanitizeInput(element,'name')})}></div>
-        <div class="form-group"><label>Requested Last Name</label><input id="ncr-lname" value="${appState.auth.currentUser.lname}" ${bindAction('input',(event,element)=>{sanitizeInput(element,'name')})}></div>
+        <div class="form-group"><label>Requested First Name</label><input id="ncr-fname" value="${escapeHtml(appState.auth.currentUser.fname)}" ${bindAction('input',(event,element)=>{sanitizeInput(element,'name')})}></div>
+        <div class="form-group"><label>Requested Last Name</label><input id="ncr-lname" value="${escapeHtml(appState.auth.currentUser.lname)}" ${bindAction('input',(event,element)=>{sanitizeInput(element,'name')})}></div>
       </div>
       <div class="form-group"><label>Reason</label><textarea id="ncr-reason" rows="3" placeholder="e.g. legal name change, misspelling on record"></textarea></div>
       ${requestAttachmentFieldHtml('ncr-attach','e.g. PSA birth or marriage certificate, school ID')}

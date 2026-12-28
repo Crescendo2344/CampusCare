@@ -1,7 +1,7 @@
 // topbarAndNavigation: imported feature APIs; state belongs to explicit application namespaces.
 import {certificateKindFor,certificateLabel,pagesHiddenFor} from '../domain/clinic-scope.js';
 import {state as appState} from '../app/state.js';
-import {escapeHtml,issueReportRecords} from './issueReports.js';
+import {issueReportRecords} from './issueReports.js';
 import {navTo} from './navigationRaceProtection.js';
 import {notificationCenterAction,notificationPageFor,notificationRecords} from './notifications.js';
 import {certificateRecords} from './certificateService.js';
@@ -13,13 +13,13 @@ import {renderNotifList} from './assistant.js';
 import {shouldShowNavItem} from './dentalSurvey.js';
 import {bindAction,createOperationalService,notificationData} from '../dependencies.js';
 // ================================================================
-// TOP BAR — responsive date + role-aware navigation search
+// TOP BAR — responsive date + role-aware navigation
 // ================================================================
 export function updateTopDate(){
   const el=document.getElementById('top-date');
   if(!el)return;
   const now=new Date();
-  // Mobile uses a short date (9/12/26) to preserve space for search.
+  // Mobile uses a short date (9/12/26) to save space.
   // Desktop keeps the full date for readability.
   el.textContent=window.innerWidth<=768
     ? now.toLocaleDateString('en-PH',{month:'numeric',day:'numeric',year:'2-digit'})
@@ -31,75 +31,6 @@ export function navLabel(item){
   if(item.id==='cert-requests')return certificateLabel(certificateKindFor(appState.auth.currentUser),true);
   return item.label||item.id;
 }
-
-export function getTopSearchItems(){
-  if(!appState.auth.currentUser)return[];
-  const hidden=pagesHiddenFor(appState.auth.currentUser);
-  return (appState.topbarAndNavigation.NAV_CONFIG[appState.auth.currentUser.role]||[])
-    .filter(x=>x.id&&!hidden.includes(x.id))
-    .map(x=>({
-      id:x.id,
-      label:String(navLabel(x)).replace(/&amp;/g,'&'),
-      aliases:appState.topbarAndNavigation.TOP_SEARCH_ALIASES[x.id]||[]
-    }));
-}
-
-export function renderTopSearch(raw=''){
-  const box=document.getElementById('top-search-results');
-  if(!box)return;
-  const q=String(raw||'').trim().toLowerCase();
-  appState.topbarAndNavigation.topSearchIndex=-1;
-  // Keep results hidden until the user actually types something.
-  if(!q){box.innerHTML='';box.classList.remove('show');return;}
-
-  const items=getTopSearchItems().filter(item=>{
-    const hay=[item.label,item.id,...item.aliases].join(' ').toLowerCase();
-    return hay.includes(q);
-  }).slice(0,8);
-
-  box.innerHTML=items.length
-    ?items.map((item,i)=>`<button type="button" class="top-search-item" data-search-index="${i}" ${bindAction('click',(event,element)=>{openTopSearchResult((String(item.id)))})}>
-        <i class="bi bi-search" aria-hidden="true"></i>
-        <span><strong>${escapeHtml(item.label)}</strong><small>Open ${escapeHtml(item.label)}</small></span>
-      </button>`).join('')
-    :'<div class="text-muted" style="padding:.7rem .8rem">No matching page found.</div>';
-  box.classList.add('show');
-}
-
-export function openTopSearchResult(id){
-  const input=document.getElementById('top-search-input');
-  const box=document.getElementById('top-search-results');
-  if(input)input.value='';
-  if(box){box.innerHTML='';box.classList.remove('show');}
-  navTo(id);
-}
-
-export function handleTopSearchKey(e){
-  const box=document.getElementById('top-search-results');
-  if(!box||!box.classList.contains('show'))return;
-  const items=[...box.querySelectorAll('.top-search-item')];
-  if(!items.length)return;
-
-  if(e.key==='ArrowDown'){
-    e.preventDefault();
-    appState.topbarAndNavigation.topSearchIndex=(appState.topbarAndNavigation.topSearchIndex+1)%items.length;
-  }else if(e.key==='ArrowUp'){
-    e.preventDefault();
-    appState.topbarAndNavigation.topSearchIndex=(appState.topbarAndNavigation.topSearchIndex-1+items.length)%items.length;
-  }else if(e.key==='Enter'){
-    if(appState.topbarAndNavigation.topSearchIndex>=0&&items[appState.topbarAndNavigation.topSearchIndex]){
-      e.preventDefault();items[appState.topbarAndNavigation.topSearchIndex].click();
-    }
-    return;
-  }else if(e.key==='Escape'){
-    box.classList.remove('show');return;
-  }else return;
-
-  items.forEach((el,i)=>el.classList.toggle('active',i===appState.topbarAndNavigation.topSearchIndex));
-  items[appState.topbarAndNavigation.topSearchIndex]?.scrollIntoView({block:'nearest'});
-}
-
-// Close search results when clicking anywhere outside the search control.
 
 export function taskBadgeSeenKey(){
   if(!appState.auth.currentUser)return 'campuscare-task-seen-anon';
@@ -155,13 +86,9 @@ export function demoTaskBadgeSnapshot(){
     );
   }
 
-  // Appointments still marked Scheduled after their date need an outcome; a doctor also documents today's visits.
-  const today=appState.clinicInformation.TODAY;
-  if(role==='Administrator'||role==='Staff'){
-    set('appointments',appointmentRecords().filter(a=>a.status==='Scheduled'&&a.date<today),a=>`appointment:${a.id}:${a.date}`);
-  }
-  if(role==='Doctor'){
-    set('appointments',appointmentRecords().filter(a=>a.status==='Scheduled'&&a.doctorId===appState.auth.currentUser.id&&a.date<=today),a=>`appointment:${a.id}:${a.date}`);
+  // Every open appointment still needs action: upcoming visits and past ones without an outcome.
+  if(['Administrator','Staff','Doctor'].includes(role)){
+    set('appointments',appointmentRecords().filter(a=>a.status==='Scheduled'&&(role!=='Doctor'||a.doctorId===appState.auth.currentUser.id)),a=>`appointment:${a.id}:${a.date}`);
   }
 
   if(role==='Administrator'){
@@ -195,7 +122,7 @@ function taskBadgeLabel(id,n,role){
     case 'inventory':return plural(n,'item')+' at or below reorder level';
     case 'feedback-issues':return plural(n,'open issue report');
     case 'users':return plural(n,'account request')+' pending review';
-    case 'appointments':return role==='Doctor'?plural(n,'appointment')+' to document':plural(n,'past appointment')+' awaiting an outcome';
+    case 'appointments':return plural(n,'open appointment');
     default:return plural(n,'item')+' needing attention';
   }
 }
@@ -373,34 +300,6 @@ export function toggleSidebar(force){
 
 // Run side effects only after every feature's function exports are available.
 export function initializeFeature(){
-  appState.topbarAndNavigation.TOP_SEARCH_ALIASES={
-  dashboard:['home','overview'],
-  appointments:['appointment','book','booking','schedule patient','calendar','clinic calendar','queue','today queue','now serving','month view'],
-  'my-appointments':['appointment','book','booking'],
-  patients:['patient','records','add patient','FHIR','clinical copilot'],
-  'my-patients':['patient','records','FHIR','clinical copilot'],
-  approvals:['approval','registration','pending account'],
-  'cert-requests':['certificate','medical certificate','signature'],
-  treatments:['treatment','diagnosis','medical notes'],
-  inventory:['stock','medicine','supplies','predictive inventory','stock forecast','reorder prediction','supply replenishment','purchase order'],
-  reports:['report','analytics','statistics','campus health intelligence','predictive health','health trends'],
-  users:['user','account','management'],
-  settings:['settings','configuration'],
-  schedule:['doctor schedule','leave','time off'],
-  health_education:['health education','article','health tips'],
-  'my-records':['health record','medical record'],
-  'my-account':['account','profile','password'],
-  'report-issue':['issue','feedback','support'],
-  'feedback-issues':['feedback','issues','support'],
-  fitness:['fitness','fit to compete','sports clearance','athletics assessment'],
-  'activity-log':['activity','audit','audit trail','logs']
-};
-  appState.topbarAndNavigation.topSearchIndex=-1;
-  document.addEventListener('click',e=>{
-  const wrap=document.getElementById('top-search-wrap');
-  const box=document.getElementById('top-search-results');
-  if(wrap&&box&&!wrap.contains(e.target))box.classList.remove('show');
-});
   appState.topbarAndNavigation.NAV_UI_ICONS={
   dashboard:'bi-house',
   'my-appointments':'bi-calendar3',

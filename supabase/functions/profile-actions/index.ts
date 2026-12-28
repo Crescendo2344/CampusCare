@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.117.3";
 import {emailValidationError,normalizePhilippineMobile} from "../_shared/contact-validation.js";
 import {renderCampusCareEmail} from "../_shared/email-layout.js";
+import {schoolIdValidationError,usernameValidationError} from "../_shared/registration-validation.js";
 
 // Signed-in people update their own contact number here. No extra code is asked: they are already
 // signed in, and the number is contact information, not a sign-in method.
@@ -40,7 +41,7 @@ Deno.serve(async(req)=>{
     const {data:{user},error:userErr}=await admin.auth.getUser(auth.slice(7));
     if(userErr||!user)return json({error:"Invalid session."},401);
 
-    const {data:actor}=await admin.from("users").select("user_id,role,status,contact_number,email,first_name").eq("auth_user_id",user.id).maybeSingle();
+    const {data:actor}=await admin.from("users").select("user_id,role,status,contact_number,email,first_name,username,id_number").eq("auth_user_id",user.id).maybeSingle();
     if(!actor||actor.status!=="Active")return json({error:"Active CampusCare account required."},403);
 
     const body=await req.json();
@@ -76,6 +77,37 @@ Deno.serve(async(req)=>{
         await sendEmail(admin,url,{userId:actor.user_id,to:actor.email,template:"account",subject:"CampusCare · Your mobile number was changed",html:mail.html,text:mail.text}).catch(()=>{});
       }
       return json({ok:true,contact_number:contact});
+    }
+
+    // Staff, doctors and administrators keep their own username and employee number. A patient's come from
+    // their verified registration.
+    if(action==="update_work_details"){
+      if(actor.role==="Patient")return json({error:"Ask the clinic to correct your registration details."},403);
+      const username=String(body.username??"").trim(),idNumber=String(body.id_number??"").trim();
+      const patch:Record<string,string>={};
+      if(username!==String(actor.username||"")){
+        const invalid=usernameValidationError(username);
+        if(invalid)return json({error:invalid},400);
+        const {data:taken,error}=await admin.from("users").select("user_id").ilike("username",username.replace(/[\%_]/g,"\$&")).neq("user_id",actor.user_id).limit(1);
+        if(error)throw error;
+        if(taken?.length)return json({error:"This username is already taken."},409);
+        patch.username=username;
+      }
+      if(idNumber!==String(actor.id_number||"")){
+        const invalid=schoolIdValidationError(idNumber,"Employee");
+        if(invalid)return json({error:invalid},400);
+        const {data:taken,error}=await admin.from("users").select("user_id").eq("id_number",idNumber).neq("user_id",actor.user_id).limit(1);
+        if(error)throw error;
+        if(taken?.length)return json({error:"This employee number belongs to another account."},409);
+        patch.id_number=idNumber;
+      }
+      if(Object.keys(patch).length){
+        const {error}=await admin.from("users").update(patch).eq("user_id",actor.user_id);
+        if(error?.code==="23505")return json({error:"That username or employee number is already in use."},409);
+        if(error)throw error;
+        await admin.from("audit_logs").insert({user_id:actor.user_id,action:"USER_WORK_DETAILS_UPDATED",entity_type:"users",entity_id:actor.user_id,details:{previous:{username:actor.username||null,id_number:actor.id_number||null},changes:patch}});
+      }
+      return json({ok:true});
     }
 
     // Step 1: send a 6-digit code to the current email. Nothing changes until the code is entered.

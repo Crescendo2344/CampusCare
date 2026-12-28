@@ -60,15 +60,15 @@ test('the day queue is in time order, numbered through the day per doctor; cance
   assert.equal(nowServing(live,{date:'2026-11-20',today:'2026-11-19',now:'09:40'}),null,'Only today has a now-serving patient');
 });
 
-test('the calendar and queue live on the Appointments page, not in the sidebar',()=>{
+test('the calendar and queue live on the Dashboard, not in the sidebar',()=>{
   const nav=fs.readFileSync('src/features/topbarAndNavigation.js','utf8');
   for(const role of ['Patient','Doctor','Staff','Administrator']){
     const section=nav.slice(nav.indexOf(`  ${role}:[`),nav.indexOf('],',nav.indexOf(`  ${role}:[`)));
     assert(!section.includes("'clinic-calendar'"),role);
   }
-  const page=fs.readFileSync('src/features/appointments.js','utf8');
-  assert.match(page,/calendarClinicFor\(appState\.auth\.currentUser\)/,'only clinic staff and doctors get the calendar view');
-  assert.match(page,/renderClinicCalendar\(\{host:document\.getElementById\('appt-calendar'\)\}\)/);
+  const page=fs.readFileSync('src/features/dashboard.js','utf8');
+  assert.match(page,/calendarClinicFor\(appState\.auth\.currentUser\)/,'only clinic staff get the calendar card');
+  assert.match(page,/renderDashboardCalendar\(\)/);
   const nav2=fs.readFileSync('src/features/navigationRaceProtection.js','utf8');
-  assert.match(nav2,/if\(id==='clinic-calendar'\)\{\(appState\.appointments\?\?=\{\}\)\.mode='calendar';id='appointments';\}/,'old links open the calendar view');
+  assert.match(nav2,/if\(id==='clinic-calendar'\)id='dashboard';/,'old links open the dashboard');
 });

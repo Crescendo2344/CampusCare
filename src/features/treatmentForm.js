@@ -167,7 +167,7 @@ function complaintHtml(reason){
 // Triage readings are display-only: the doctor can't change what the front desk recorded.
 function vitalsHtml(triage){
   if(!triage)return '<p class="tv-complaint empty">No record</p>';
-  const vital=([key,label,unit])=>`<div class="form-group tv-vital" data-vital="${key}"><label for="tm-${key}">${label} <span class="tv-unit">${unit}</span><span class="tv-flag" hidden></span></label><input id="tm-${key}" readonly tabindex="-1" autocomplete="off" value="${escapeHtml(triage[key]||'')}"></div>`;
+  const vital=([key,label,unit])=>`<div class="form-group tv-vital" data-vital="${key}"><label for="tm-${key}">${label} <span class="tv-unit">${unit}</span></label><input id="tm-${key}" readonly tabindex="-1" autocomplete="off" value="${escapeHtml(triage[key]||'')}"><span class="tv-flag" hidden></span></div>`;
   return `<p class="form-note tv-note"><i class="bi bi-check2-circle" aria-hidden="true"></i> From triage${escapeHtml(triageVitalsTakenBy(triage))}.</p>
     <div class="tv-vitals">${TRIAGE_VITAL_FIELDS.map(vital).join('')}</div>`;
 }
@@ -329,7 +329,7 @@ export async function saveTreatment(ptId,apptId){
       await renderMyRecords();
     }else if(document.getElementById('treat-table')){
       await renderTreatments();
-    }else if(document.getElementById('appt-table')){
+    }else if(document.getElementById('appt-table')||document.getElementById('cq-queue')){
       await refreshAppointmentViews();
     }else if(appState.auth.currentUser.role==='Doctor'){
       await renderDoctorSchedule();

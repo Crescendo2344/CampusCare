@@ -332,7 +332,7 @@ export function renderFeedbackIssuesList(){
           <span class="fi-title"><strong>${escapeHtml(issueSubject(r))}</strong></span>
           <span class="text-muted">#${issueDisplayId(r)} · ${escapeHtml(r.reporterName||'CampusCare user')} · ${ageLabel(r.createdAt)}${replyCount?` · ${replyCount} repl${replyCount===1?'y':'ies'}`:''}${r.photo?' · <i class="bi bi-image" aria-label="has screenshot"></i>':''}</span>
         </span>
-        <span class="fi-badges">${awaitingReply(r)?'<span class="tr-due today" style="margin:0">Awaiting reply</span>':''}${r.reporterRating===-1&&isOpenIssue(r)?'<span class="tr-due overdue" style="margin:0">Reopened</span>':''}${issuePriorityBadge(r.priority)}${issueTypeBadge(r.type)}${issueStatusBadge(r.status)}${r.assignedTo?`<span class="fi-assignee" title="Assigned to ${escapeHtml(r.assigneeName||'')}">${escapeHtml(initials(r.assigneeName||getUserName(r.assignedTo)))}</span>`:''}</span>
+        <span class="fi-badges">${awaitingReply(r)?'<span class="tr-due today" style="margin:0">Awaiting reply</span>':''}${r.reporterRating===-1&&isOpenIssue(r)?'<span class="tr-due overdue" style="margin:0">Reopened</span>':''}${issuePriorityBadge(r.priority)}${issueTypeBadge(r.type)}${issueStatusBadge(r.status)}${r.assignedTo?`<span class="fi-assignee" title="Assigned to ${escapeHtml(r.assigneeName||'')}">${escapeHtml(initials(r.assigneeName||getUserName(r.assignedTo)))}</span>`:'<span class="fi-assignee empty" aria-hidden="true"></span>'}</span>
       </button>
     </div>`;
   }).join('')}</div></div>`;
@@ -502,7 +502,7 @@ export function viewIssueThread(id){
             <div class="fi-msg-body">
               <div class="fi-msg-meta"><strong>${escapeHtml(r.reporterName||'CampusCare user')}</strong><time>${escapeHtml(when(r.createdAt))}</time></div>
               <p>${escapeHtml(r.description)}</p>
-              ${r.photo?`<button type="button" class="fi-shot" ${bindAction('click',()=>showFilePreview('Issue Screenshot',String(r.photo)))}><img src="${r.photo}" alt="Attached screenshot"></button>`:''}
+              ${r.photo?`<button type="button" class="fi-shot" ${bindAction('click',()=>showFilePreview('Issue Screenshot',String(r.photo)))}><img src="${escapeHtml(r.photo)}" alt="Attached screenshot"></button>`:''}
               ${!isAdmin&&r.page?`<span class="fi-msg-foot">Page: ${escapeHtml(r.page)}</span>`:''}
             </div>
           </div>
@@ -710,7 +710,7 @@ export function openArticleModal(id=null) {
           <label>Banner Photo</label>
           <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
             <div id="art-photo-preview" style="width:120px;height:70px;border-radius:8px;overflow:hidden;background:var(--overlay);border:1px solid var(--glass-border-soft);display:flex;align-items:center;justify-content:center;flex-shrink:0">
-              ${appState.issueReports.articlePhotoExistingUrl?`<img src="${appState.issueReports.articlePhotoExistingUrl}" style="width:100%;height:100%;object-fit:cover">`:'<span class="text-muted" style="font-size:.7rem">No photo</span>'}
+              ${appState.issueReports.articlePhotoExistingUrl?`<img src="${escapeHtml(appState.issueReports.articlePhotoExistingUrl)}" style="width:100%;height:100%;object-fit:cover">`:'<span class="text-muted" style="font-size:.7rem">No photo</span>'}
             </div>
             <button type="button" class="btn btn-sm" ${bindAction('click',(event,element)=>{document.getElementById('art-photo-file').click()})}>Upload Photo</button>
             <button type="button" class="btn btn-sm btn-info" ${bindAction('click',(event,element)=>{openCamera('article')})}><i class="bi bi-camera" aria-hidden="true"></i> Use Camera</button>

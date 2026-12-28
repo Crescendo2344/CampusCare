@@ -95,7 +95,7 @@ export function ensureCertificateLogo(html=''){
 // This also repairs older saved documents that contained the literal text
 // "Invalid Date" because issued_at is a full ISO timestamp.
 export function normalizeCertificateDocumentMetadata(r,html=''){
-  const value=ensureCertificateLogo(String(html||''));
+  const value=ensureCertificateLogo(sanitizeCertHtml(String(html||'')));
   if(!value)return value;
 
   const shell=document.createElement('div');
@@ -141,7 +141,7 @@ const certFill=(value,width,id='')=>`<span class="dc-fill"${id?` id="${id}"`:''}
 // The certificate is signed by hand after printing, like other clinics' certificates: the line is
 // left for the wet signature, with the physician's licence number written beside it.
 const certSignatureArea=(name,title,signature,license=true)=>`<div class="cert-signature-area" contenteditable="false">
-      <img id="cert-signature-img" src="${signature||''}" style="${signature?'':'display:none'}" alt="Signature">
+      <img id="cert-signature-img" src="${escapeHtml(signature||'')}" style="${signature?'':'display:none'}" alt="Signature">
       <div class="cert-sign-line"><strong id="cert-doctor-name">${escapeHtml(name)}</strong><br><span>${escapeHtml(title)}</span>${license?'<br><span class="cert-license">Lic. No.: ____________________</span>':''}</div>
     </div>`;
 const letterheadTop=clinic=>ctuHeaderHtml({clinic,unit:false});
@@ -582,12 +582,22 @@ export function readCertificateDocumentField(field){
 }
 
 
-// Remove executable HTML before saving the editable document into local data.
+// Saved certificate HTML comes from the database, so it is cleaned before it is saved or shown.
+// It is parsed in a detached, inert document: nothing in it loads or runs while it is being cleaned.
 export function sanitizeCertHtml(html){
-  const box=document.createElement('div');box.innerHTML=html;
-  box.querySelectorAll('script,style,iframe,object,embed').forEach(n=>n.remove());
-  box.querySelectorAll('*').forEach(el=>[...el.attributes].forEach(a=>{if(/^on/i.test(a.name))el.removeAttribute(a.name)}));
-  return box.innerHTML;
+  const body=document.implementation.createHTMLDocument('').body;
+  body.innerHTML=String(html||'');
+  body.querySelectorAll('script,style,iframe,frame,object,embed,link,meta,base,form,input,button,select,textarea,svg,math,template,video,audio,source').forEach(n=>n.remove());
+  // The app's own artwork may be saved with whichever site address wrote the certificate.
+  body.querySelectorAll('img[src]').forEach(img=>{const own=img.getAttribute('src').match(/^https?:\/\/[^/]+(\/assets\/[\w.-]+)$/i);if(own)img.setAttribute('src',own[1]);});
+  body.querySelectorAll('*').forEach(el=>[...el.attributes].forEach(a=>{
+    const name=a.name.toLowerCase(),value=a.value.trim();
+    const badLink=['href','action','formaction','background','poster','srcset','xlink:href'].includes(name);
+    const badSrc=name==='src'&&value!==''&&!/^(data:image\/|blob:|\/(?!\/))/i.test(value);
+    const badStyle=name==='style'&&/url\(|expression|@import|\\|position\s*:\s*fixed/i.test(value);
+    if(name.startsWith('on')||badLink||badSrc||badStyle)el.removeAttribute(a.name);
+  }));
+  return body.innerHTML;
 }
 
 // Issuing saves the draft, assigns the certificate number and prints it for the wet signature.

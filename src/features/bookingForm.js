@@ -127,6 +127,8 @@ export function openBookApptModal(apptId=null){
         </div>
       </div>
 
+      ${editing?'':`<p class="alert alert-info show" id="b-first-visit"><i class="bi bi-info-circle" aria-hidden="true"></i> ${isPt?'First time at the clinic? Please book a check-up first.':'First-time patients must be booked for a check-up first.'}</p>`}
+
       <div class="form-group full"><label for="b-reason">Chief complaint <span class="required">*</span></label>
         <textarea id="b-reason" rows="2" maxlength="1000" placeholder="What brings you to the clinic? e.g. fever since yesterday, toothache on the lower left" aria-describedby="b-reason-help">${editing?escapeHtml(editing.reason||''):''}</textarea>
         <p class="form-note" id="b-reason-help">The doctor reads this before your visit.</p>

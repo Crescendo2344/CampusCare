@@ -29,7 +29,7 @@ export async function adminUserAction(payload){return createOperationalService({
 
 export function userAvatarHtml(u,size=34){
   const initials=((u.fname?.[0]||'')+(u.lname?.[0]||'')).toUpperCase()||'U';
-  const fallback=`<div class="sb-avatar avatar-fallback" style="width:${size}px;height:${size}px;font-size:${Math.round(size*0.34)}px;flex-shrink:0">${initials}</div>`;
+  const fallback=`<div class="sb-avatar avatar-fallback" style="width:${size}px;height:${size}px;font-size:${Math.round(size*0.34)}px;flex-shrink:0">${escapeHtml(initials)}</div>`;
   if(u.profilePhoto){
     const src=escapeHtml(u.profilePhoto);
     return `<div style="width:${size}px;height:${size}px;position:relative;flex-shrink:0">
@@ -219,9 +219,9 @@ export async function renderUsers({refresh=true}={}){
         if(!reqs.length)return '<p class="text-muted">No pending schedule change requests.</p>';
         return `<div class="table-wrap"><table><thead><tr><th>Doctor</th><th>Requested Hours</th><th>Work Days</th><th>Max/Day</th><th>Effective</th><th>Reason</th><th>Actions</th></tr></thead><tbody>${
           reqs.map(r=>{const doc=getUserById(r.doctorId);return `<tr class="req-row" tabindex="0" title="Open request" ${reviewRowActions('Schedule Change',r.id)}>
-            <td>${doc?docName(doc):'—'} ${requestAttachmentBadge(r)}</td>
+            <td>${doc?escapeHtml(docName(doc)):'—'} ${requestAttachmentBadge(r)}</td>
             <td>${fmtTime(r.requested.startTime)} – ${fmtTime(r.requested.endTime)}</td>
-            <td>${(r.requested.workDays||[]).join(', ')}</td>
+            <td>${escapeHtml((r.requested.workDays||[]).join(', '))}</td>
             <td>${r.requested.maxPatients}</td>
             <td>${fmtDate(r.effectiveDate||r.createdAt)}</td>
             <td class="req-reason-cell">${r.reason?escapeHtml(r.reason):'<span class="text-muted">—</span>'}</td>
@@ -241,7 +241,7 @@ export async function renderUsers({refresh=true}={}){
         if(!reqs.length)return '<p class="text-muted">No pending day off requests.</p>';
         return `<div class="table-wrap"><table><thead><tr><th>Doctor</th><th>Date</th><th>Reason</th><th>Actions</th></tr></thead><tbody>${
           reqs.map(r=>{const doc=getUserById(r.doctorId);return `<tr class="req-row" tabindex="0" title="Open request" ${reviewRowActions('Day Off',r.id)}>
-            <td>${doc?docName(doc):'—'} ${requestAttachmentBadge(r)}</td>
+            <td>${doc?escapeHtml(docName(doc)):'—'} ${requestAttachmentBadge(r)}</td>
             <td>${fmtDate(r.date)}</td>
             <td class="req-reason-cell">${r.reason?escapeHtml(r.reason):'<span class="text-muted">—</span>'}</td>
             <td><div class="td-actions" ${stopRowClick()}>
@@ -334,7 +334,7 @@ export function openWorkflowRequestReview(type,id){
   openModal(`<div class="modal req-review" role="dialog" aria-labelledby="req-review-title">
     <div class="modal-header"><div><h3 id="req-review-title">${source.icon} ${escapeHtml(type)} request</h3><p class="form-note">Submitted ${fmtDate(r.createdAt)} · ${requestStatusLabel(r.status)}</p></div><button class="close-btn" ${bindAction('click',()=>closeAllModals())}>✕</button></div>
     <div class="modal-body">
-      <div class="req-person">${requester?userAvatarHtml(requester,42):''}<div><strong>${requester?(requester.role==='Doctor'?docName(requester):escapeHtml(requester.fname+' '+requester.lname)):'Unknown user'}</strong><span>${escapeHtml(requester?.role||'')}${requester?.email?' · '+escapeHtml(requester.email):''}</span></div></div>
+      <div class="req-person">${requester?userAvatarHtml(requester,42):''}<div><strong>${requester?(escapeHtml(requester.role==='Doctor'?docName(requester):requester.fname+' '+requester.lname)):'Unknown user'}</strong><span>${escapeHtml(requester?.role||'')}${requester?.email?' · '+escapeHtml(requester.email):''}</span></div></div>
       <section class="req-section"><h4>What's requested</h4>${details}</section>
       <section class="req-section"><h4>Reason</h4>${r.reason?`<p class="req-reason">${escapeHtml(r.reason)}</p>`:'<p class="text-muted">No reason given.</p>'}</section>
       <section class="req-section"><h4>Supporting file</h4>${requestAttachmentViewHtml(r)}</section>

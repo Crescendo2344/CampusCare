@@ -1034,7 +1034,7 @@ try{
     await page.locator('#tv-bp').fill('120-80');await page.locator('#tv-save-btn').click();
     assert.match(await page.locator('#tv-bp-error').innerText(),/systolic\/diastolic/);
     await page.locator('#tv-bp').fill('150/95');assert(await page.locator('#tv-bp-error').isHidden(),'A corrected reading clears its error');await page.locator('#tv-temp').fill('38.2');await page.locator('#tv-spo2').fill('97');
-    assert.equal(await page.locator('.tv-vital[data-vital="bp"] .tv-flag').innerText(),'HIGH');
+    assert.equal(await page.locator('.tv-vital[data-vital="bp"] .tv-flag').innerText(),'STAGE 2 HYPERTENSION');
     if(process.env.CAMPUSCARE_VISUAL_DIR)await page.locator('#active-modal .modal').screenshot({path:`${process.env.CAMPUSCARE_VISUAL_DIR}/triage-vitals-${mobile?'mobile':'desktop'}.png`});
     await page.locator('#tv-save-btn').click();
     await page.waitForFunction(()=>!document.querySelector('#tv-save-btn'));
@@ -1099,7 +1099,7 @@ try{
     await devices.nth(1).getByRole('button',{name:'Sign out'}).click();await page.locator('#cc-confirm-ok-btn').click();
     await page.waitForFunction(()=>document.querySelectorAll('#acc-devices .device-row').length===1);
     // Mismatched passwords are flagged beside the confirmation field. The password fields open from Change.
-    await page.locator('#pw-view-fields').getByRole('button',{name:'Change'}).click();
+    await page.locator('#pw-open-button').click();
     await page.locator('#pw-new').fill('NewPass123');await page.locator('#pw-conf').fill('NewPass12x');
     assert.equal(await page.locator('#pw-conf-error').innerText(),'Passwords do not match.');
     await page.locator('#pw-conf').fill('NewPass123');assert(await page.locator('#pw-conf-error').isHidden());
@@ -1261,7 +1261,7 @@ try{
   await page.waitForFunction(()=>window.__fixtureApp.state.navigationRaceProtection.campusActivePageId==='dashboard');
   assert.equal(await page.locator('#msgr-shell').count(),0);
   // Clinic Calendar & Queue: staff and doctors only, each limited to their own clinic's bookings.
-  // It is a view of the Appointments page now, not a sidebar entry.
+  // It is part of the Dashboard now, not a sidebar entry.
   assert(!navIds.includes('nav-clinic-calendar'),`${role}: no Clinic Calendar & Queue menu entry`);
   if(!['Staff','Doctor'].includes(role)){
     await page.evaluate(()=>window.__fixtureApp.features.navigationRaceProtection.navTo('clinic-calendar'));
@@ -1270,24 +1270,19 @@ try{
     assert.equal(await page.locator('#cq-root').count(),0,`${role} cannot open the clinic calendar`);
   }
   if(role==='Staff'){
-    await page.evaluate(()=>window.__fixtureApp.features.navigationRaceProtection.navTo('appointments'));
-    await page.locator('[data-appt-mode="calendar"]').click();
-    await page.locator('#cq-root').waitFor();
-    assert.match(await page.locator('.cq-clinic').innerText(),/Medical Clinic/);
+    await page.evaluate(()=>window.__fixtureApp.features.navigationRaceProtection.navTo('dashboard'));
+    await page.locator('.dash-calendar .cq-grid').waitFor();
     await page.evaluate(()=>{const {state,features}=window.__fixtureApp,today=state.clinicInformation.TODAY;
       const pt=state.data.DB.patients.find(p=>p._realSupabase)||state.data.DB.patients[0],doc=state.data.DB.users.find(u=>u.role==='Doctor');
       const base={_realSupabase:true,patientId:pt.id,doctorId:doc?.id||1,date:today,status:'Scheduled',reason:'Check-up'};
       state.data.DB.appointments.push({...base,id:990301,dbAppointmentId:301,clinic:'Medical Clinic',service:'General Checkup',time:'09:00'},
         {...base,id:990302,dbAppointmentId:302,clinic:'Dental Clinic',service:'Dental Checkup',time:'10:00'});
-      features.clinicCalendar.repaintClinicCalendar();});
+      features.clinicCalendar.renderDashboardCalendar();});
     assert.equal(await page.locator('#cq-queue .cq-item').count(),1,'Medical staff see only the Medical Clinic booking');
     assert.match(await page.locator('#cq-queue').innerText(),/No\. 1[\s\S]*General Checkup/);
     assert.doesNotMatch(await page.locator('#cq-queue').innerText(),/Dental Checkup/);
     assert.match(await page.locator('#cq-month .cq-cell.today').getAttribute('aria-label'),/1 booking/);
     if(process.env.CAMPUSCARE_VISUAL_DIR)await page.screenshot({path:`${process.env.CAMPUSCARE_VISUAL_DIR}/clinic-calendar-${mobile?'mobile':'desktop'}.png`,fullPage:true});
-    // The view is remembered; switch back to the list for the steps below.
-    await page.locator('[data-appt-mode="list"]').click();
-    await page.locator('#appt-views').waitFor();
   }
   if(role==='Staff'){
     await page.evaluate(()=>window.__fixtureApp.features.navigationRaceProtection.navTo('patients'));
@@ -1406,7 +1401,7 @@ try{
       state.appointments.view='upcoming';features.appointments.renderApptTable();
     });
     if(process.env.CAMPUSCARE_VISUAL_DIR){await page.screenshot({path:`${process.env.CAMPUSCARE_VISUAL_DIR}/appointments-${mobile?'mobile':'desktop'}.png`,fullPage:true});await page.locator('#sidebar').screenshot({path:`${process.env.CAMPUSCARE_VISUAL_DIR}/sidebar-${mobile?'mobile':'desktop'}.png`}).catch(()=>{});}
-    if(await page.locator('.appt-table .appt-row').count()){await page.locator('.appt-table .appt-row').first().click();await page.locator('#active-modal .appt-detail').waitFor();if(process.env.CAMPUSCARE_VISUAL_DIR)await page.locator('#active-modal .modal').screenshot({path:`${process.env.CAMPUSCARE_VISUAL_DIR}/appointment-detail-${mobile?'mobile':'desktop'}.png`});await page.locator('#active-modal .close-btn').click();}
+    if(await page.locator('.appt-table .appt-row').count()){await page.locator('.appt-table .appt-row').first().getByRole('button',{name:'View',exact:true}).click();await page.locator('#active-modal .appt-detail').waitFor();if(process.env.CAMPUSCARE_VISUAL_DIR)await page.locator('#active-modal .modal').screenshot({path:`${process.env.CAMPUSCARE_VISUAL_DIR}/appointment-detail-${mobile?'mobile':'desktop'}.png`});await page.locator('#active-modal .close-btn').click();}
     // Combine class/session and no-use filters, then check that the registration denominator survives.
     await page.evaluate(()=>window.__fixtureApp.features.navigationRaceProtection.navTo('reports'));
     await page.locator('#rpt-type').waitFor();

@@ -1,6 +1,5 @@
 // appointments: imported feature APIs; state belongs to explicit application namespaces.
 import {staffClinicOf,userClinic} from '../domain/clinic-scope.js';
-import {calendarClinicFor} from '../domain/clinic-calendar.js';
 import {state as appState} from '../app/state.js';
 import {captureCampusPageToken,isCampusPageCurrent} from './navigationRaceProtection.js';
 import {showDatabaseSkeleton} from './loadingSkeletons.js';
@@ -52,21 +51,11 @@ export async function renderAppointments(){
   ui.view=ui.view||'upcoming';ui.page=1;
   const ownClinic=staffClinicOf(appState.auth.currentUser);
   const doctors=role==='Doctor'?[]:(appState.data.DB.users||[]).filter(u=>u.role==='Doctor'&&(!appState.auth.currentUser._realSupabase||u._realSupabase)&&(!ownClinic||userClinic(u)===ownClinic));
-  // Clinic staff and doctors switch between the list and their clinic's calendar and queue.
-  const calendarOn=Boolean(calendarClinicFor(appState.auth.currentUser));
-  if(!calendarOn||!['list','calendar'].includes(ui.mode))ui.mode='list';
-  const modeSwitch=calendarOn?`<div class="appt-mode" role="group" aria-label="Appointments view">${[['list','bi-list-ul','List'],['calendar','bi-calendar-week','Calendar &amp; queue']].map(([id,icon,label])=>
-    `<button type="button" class="btn btn-sm${ui.mode===id?' active':''}" aria-pressed="${ui.mode===id}" data-appt-mode="${id}" ${bindAction('click',()=>{if(ui.mode===id)return;ui.mode=id;renderAppointments();})}><i class="bi ${icon}" aria-hidden="true"></i> ${label}</button>`).join('')}</div>`:'';
   const headActions=`<div class="appt-head-actions">${canManageSlots()?`<button class="btn btn-sm" id="appt-manage-slots" ${bindAction('click',()=>openSlotManager())}><i class="bi bi-sliders" aria-hidden="true"></i> Manage time slots</button>`:''}
       ${role==='Staff'&&canDeclareEmergency()?`<button class="btn btn-sm btn-danger" id="appt-emergency" title="A doctor cannot see patients: return a day's remaining appointments for reappointment" ${bindAction('click',()=>openEmergencyModal())}><i class="bi bi-exclamation-octagon" aria-hidden="true"></i> Doctor emergency</button>`:''}
       ${role!=='Doctor'?`<button class="btn btn-primary btn-sm" ${bindAction('click',()=>{openBookApptModal()})}>+ Book Appointment</button>`:''}</div>`;
-  if(ui.mode==='calendar'){
-    c.innerHTML=`<div class="appt-head">${modeSwitch}${headActions}</div><div id="appt-calendar"></div>`;
-    const {renderClinicCalendar}=await import('./clinicCalendar.js');
-    return renderClinicCalendar({host:document.getElementById('appt-calendar')});
-  }
   c.innerHTML=`
-    <div class="appt-head">${modeSwitch}<div class="appt-views" role="tablist" aria-label="Appointment lists" id="appt-views"></div>
+    <div class="appt-head${role==='Doctor'?' appt-head-doctor':''}"><div class="appt-views" role="tablist" aria-label="Appointment lists" id="appt-views"></div>
       ${headActions}</div>
     <div class="toolbar appt-toolbar">
       <input type="search" placeholder="Search patient, ID, appointment #${appState.auth.currentUser.role==='Doctor'?'':', doctor'} or service" aria-label="Search appointments" id="appt-search" ${bindAction('input',()=>{ui.page=1;renderApptTable()})}>
@@ -143,10 +132,21 @@ export function apptActionButtons(a,allowed,{compact=true}={}){
 }
 export function apptMenuHtml(more,label){
   if(!more.length)return '';
-  return `<details class="row-menu" ${bindAction('toggle',(event,element)=>{if(element.open)for(const other of document.querySelectorAll('.row-menu[open]'))if(other!==element)other.open=false;})}>
+  return `<details class="row-menu" ${bindAction('toggle',(event,element)=>{placeRowMenu(element);if(element.open)for(const other of document.querySelectorAll('.row-menu[open]'))if(other!==element)other.open=false;})}>
     <summary class="btn btn-xs" aria-label="More actions for ${escapeHtml(label)}"><i class="bi bi-three-dots" aria-hidden="true"></i></summary>
-    <div class="row-menu-list" role="menu" ${bindAction('click',(event,element)=>{if(event.target.closest('button'))element.closest('details').open=false;})}>${more.join('')}</div>
+    <div class="row-menu-list" popover="manual" role="menu"${bindAction('click',(event,element)=>{if(event.target.closest('button'))element.closest('details').open=false;})}>${more.join('')}</div>
   </details>`;
+}
+// The menu opens in the top layer so the table's scroll box cannot cut it off.
+function placeRowMenu(details){
+  const list=details.querySelector('.row-menu-list');
+  if(!details.open){list.hidePopover();return;}
+  list.showPopover();
+  const button=details.querySelector('summary').getBoundingClientRect();
+  const below=button.bottom+4,fits=below+list.offsetHeight<=window.innerHeight-8;
+  list.style.top=`${fits?below:Math.max(8,button.top-list.offsetHeight-4)}px`;
+  list.style.left=`${Math.max(8,button.right-list.offsetWidth)}px`;
+  list.style.right='auto';
 }
 export function appointmentAllowedActions(a){
   return listData.appointmentActions(a,{role:appState.auth.currentUser.role,userId:appState.auth.currentUser.id,today:clinicToday(),now:clinicNow()});
@@ -160,7 +160,7 @@ export function renderApptTable(){
   const filtered=filteredAppointments();
   const counts=listData.appointmentViewCounts(filtered,today);
   const tabs=document.getElementById('appt-views');
-  if(tabs)tabs.innerHTML=APPT_VIEWS.map(([id,label,hint])=>`<button type="button" role="tab" class="appt-view ${ui.view===id?'active':''} ${id==='outcome'&&counts.outcome?'attention':''}" aria-selected="${ui.view===id}" title="${hint}" ${bindAction('click',()=>{ui.view=id;ui.page=1;renderApptTable();})}>${label}<span class="appt-view-count">${counts[id]}</span></button>`).join('');
+  if(tabs)tabs.innerHTML=APPT_VIEWS.map(([id,label,hint])=>`<button type="button" role="tab" class="appt-view ${ui.view===id?'active':''} ${id==='outcome'&&counts.outcome?'attention':''} ${id==='upcoming'||id==='outcome'?'pink':''}" aria-selected="${ui.view===id}" title="${hint}" ${bindAction('click',()=>{ui.view=id;ui.page=1;renderApptTable();})}>${label}<span class="appt-view-count">${counts[id]}</span></button>`).join('');
   const all=listData.sortAppointments(filtered.filter(a=>ui.view==='all'||listData.appointmentView(a,today)===ui.view),ui.view);
   const pages=Math.max(1,Math.ceil(all.length/APPT_PAGE_SIZE));
   const page=Math.min(Math.max(1,ui.page||1),pages);ui.page=page;
@@ -180,14 +180,16 @@ export function renderApptTable(){
     const heading=a.date!==lastDay?`<tr class="appt-day-row"><th colspan="${doctorView?6:7}" scope="rowgroup">${escapeHtml(listData.appointmentDayHeading(a.date,today))}</th></tr>`:'';
     lastDay=a.date;
     const overdue=listData.appointmentView(a,today)==='outcome';
-    return `${heading}<tr class="appt-row" ${bindAction('click',()=>viewAppt(a.id))}>
+    // The row itself is not clickable, so every row needs a View button.
+    const view=primary.includes('>View</button>')?'':`<button class="btn btn-xs" ${bindAction('click',()=>viewAppt(a.id))}>View</button>`;
+    return `${heading}<tr class="appt-row">
       <td data-label="Time"><strong class="appt-time">${fmtTime(a.time)}</strong><div class="text-muted">#${appointmentDisplayId(a)}${a.status==='Scheduled'?` · No. ${queueNumber(a)}`:''}</div></td>
       <td data-label="Patient"><div class="pt-identity">${pt?patientAvatarHtml(pt,32):''}<div>${pt?`<button type="button" class="link-btn" ${bindAction('click',(event)=>{event.stopPropagation();viewPatient(pt.id)})}><strong>${escapeHtml(name)}</strong></button>`:`<strong>${escapeHtml(name)}</strong>`}<div class="text-muted">${pt?`P-${patientDisplayId(pt)} · `:''}${escapeHtml(a.college||pt?.college||'—')}</div></div></div></td>
       <td data-label="Service"><strong>${escapeHtml(a.service||a.clinic||'—')}</strong><div class="text-muted">${escapeHtml(a.clinic||'')}</div></td>
       ${doctorView?'':`<td data-label="Doctor">${doc?`Dr. ${escapeHtml(doc.fname+' '+doc.lname)}`:'<span class="text-muted">Unassigned</span>'}</td>`}
       <td data-label="Priority">${priorityBadge(a.priority||pt?.personType||'')}</td>
       <td data-label="Status">${statusBadge(a.status)}${a.patientResponse==='Awaiting'&&a.status==='Scheduled'?'<div class="appt-overdue">Waiting for patient’s answer</div>':''}${overdue?'<div class="appt-overdue">Outcome needed</div>':''}${triageVitalsChipHtml(a)}</td>
-      <td data-label="Actions"><div class="td-actions" ${bindAction('click',(event)=>{event.stopPropagation()})}>${primary}${apptMenuHtml(more,`appointment #${appointmentDisplayId(a)}`)}</div></td>
+      <td data-label="Actions"><div class="td-actions" ${bindAction('click',(event)=>{event.stopPropagation()})}>${primary}${view}${apptMenuHtml(more,`appointment #${appointmentDisplayId(a)}`)}</div></td>
     </tr>`;
   }).join('');
   const pager=pages>1?`<div class="pt-pager"><span>Showing ${(page-1)*APPT_PAGE_SIZE+1}–${(page-1)*APPT_PAGE_SIZE+rows.length} of ${all.length}</span>
@@ -200,6 +202,7 @@ export function renderApptTable(){
 // After an appointment changes, show the Appointments page again in the view the person was using
 // (the calendar keeps its selected day).
 export async function refreshAppointmentViews(){
+  if(document.querySelector('.dashboard-a #cq-queue'))return (await import('./dashboard.js')).renderDashboard();
   return renderAppointments();
 }
 
@@ -373,6 +376,10 @@ export function initializeFeature(){
   document.addEventListener('click',event=>{
     for(const menu of document.querySelectorAll('.row-menu[open]'))if(!menu.contains(event.target))menu.open=false;
   });
+  // A top-layer menu does not move with its row, so close it when the page or table scrolls.
+  const closeMenus=()=>{for(const menu of document.querySelectorAll('.row-menu[open]'))menu.open=false;};
+  window.addEventListener('scroll',closeMenus,true);
+  window.addEventListener('resize',closeMenus);
   document.addEventListener('keydown',event=>{
     if(event.key!=='Escape')return;
     const menu=document.querySelector('.row-menu[open]');

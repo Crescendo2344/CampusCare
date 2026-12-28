@@ -37,7 +37,6 @@ Deno.serve(async(req)=>{
     const counts:Record<string,number>={};
     const items:Record<string,string[]>={};
     const center:any[]=[];
-    const today=new Date(Date.now()+8*60*60*1000).toISOString().slice(0,10);
 
     const addCenter=(page:string,count:number,label:string,description:string,severity="info")=>{
       if(count>0)center.push({page,count,label,description,severity});
@@ -61,11 +60,10 @@ Deno.serve(async(req)=>{
           .select("item_id,item_name,quantity,threshold,updated_at")
           .eq("archived",false))
           .order("updated_at",{ascending:true}),
-        // Past appointments still marked Scheduled have no recorded outcome yet.
+        // Every open appointment: upcoming ones and past ones without an outcome.
         ownClinic(admin.from("appointments")
           .select("appointment_id,appointment_date")
-          .in("status",["Scheduled","Confirmed"])
-          .lt("appointment_date",today))
+          .in("status",["Scheduled","Confirmed"]))
           .order("appointment_date",{ascending:true})
       ]);
       if(approvalRes.error)throw approvalRes.error;
@@ -79,7 +77,7 @@ Deno.serve(async(req)=>{
 
       addCenter("approvals",counts.approvals||0,"Registration approvals","Review newly registered patients and their verification documents.","warning");
       addCenter("inventory",counts.inventory||0,"Low-stock inventory","Restock or review items at or below their threshold.","danger");
-      addCenter("appointments",counts.appointments||0,"Appointments awaiting an outcome","Past appointments are still marked Scheduled. Record a no-show or ask the doctor to complete the visit.","warning");
+      addCenter("appointments",counts.appointments||0,"Open appointments","Upcoming bookings and past ones still waiting for an outcome.","warning");
     }
 
     if(actor.role==="Doctor"){
@@ -99,12 +97,11 @@ Deno.serve(async(req)=>{
           .eq("status","In Assessment")
           .eq("doctor_id",actor.user_id)
           .order("updated_at",{ascending:true}),
-        // Today's and earlier visits assigned to this doctor that still need notes.
+        // Every open appointment assigned to this doctor.
         admin.from("appointments")
           .select("appointment_id,appointment_date")
           .eq("doctor_id",actor.user_id)
           .in("status",["Scheduled","Confirmed"])
-          .lte("appointment_date",today)
           .order("appointment_date",{ascending:true}),
         // Patients' reschedule requests waiting for this doctor's decision.
         admin.from("appointments")
@@ -132,7 +129,7 @@ Deno.serve(async(req)=>{
       addCenter("cert-requests",counts["cert-requests"]||0,"Certificate drafts","Finish, sign and issue, or discard your certificate drafts.","warning");
       addCenter("fitness",counts.fitness||0,"Fitness assessments","Claim or continue fitness-to-compete assessments.","warning");
       addCenter("schedule",counts.schedule||0,"Reschedule requests","Approve or decline patients' requests to move their appointments.","warning");
-      addCenter("appointments",counts.appointments||0,"Appointments to document","Add visit notes for today's and earlier appointments to complete them.","warning");
+      addCenter("appointments",counts.appointments||0,"Open appointments","Upcoming visits and earlier ones still to document.","warning");
     }
 
     if(actor.role==="Administrator"){

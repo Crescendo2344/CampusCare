@@ -1,11 +1,9 @@
-// Doctors' e-signatures. A doctor draws a signature once (Account Settings, or while issuing a
+// Doctors' e-signatures. A doctor draws a signature while issuing a
 // certificate); it is kept on their account and placed on the certificates and dental records they issue.
 import {state as appState} from '../app/state.js';
 import {escapeHtml} from './issueReports.js';
 import {getUserById} from './documentScanner.js';
 import {openModal,closeTopModal} from './modals.js';
-import {toast} from './theme.js';
-import {profileAction} from './workflowRequests.js';
 import {bindAction} from '../dependencies.js';
 
 // The saved signature of a doctor (UI user id), or '' when they have none.
@@ -63,35 +61,6 @@ function trimmedSignature(canvas){
   out.width=Math.round(sw*scale);out.height=Math.round(sh*scale);
   out.getContext('2d').drawImage(canvas,sx,sy,sw,sh,0,0,out.width,out.height);
   return out.toDataURL('image/png');
-}
-
-// Saves (or, with '', removes) the signed-in doctor's e-signature on their account.
-export async function saveMySignature(dataUrl){
-  const me=appState.auth.currentUser;if(!me)return;
-  if(me._realSupabase)await profileAction({action:'save_signature',signature_data:dataUrl||''});
-  me.savedSignature=dataUrl||'';
-  const listed=getUserById(me.id);if(listed&&listed!==me)listed.savedSignature=me.savedSignature;
-}
-
-// Account Settings card for doctors: see, draw again or remove the e-signature.
-export function signatureCardHtml(){
-  const me=appState.auth.currentUser;
-  if(me?.role!=='Doctor')return '';
-  const sig=me.savedSignature||'';
-  return `<div class="card" id="acc-signature">
-    <div class="card-header"><h3>E-signature</h3></div>
-    <div class="sig-preview">${sig?`<img src="${escapeHtml(sig)}" alt="Your saved e-signature">`:'<span class="text-muted">No e-signature yet.</span>'}</div>
-    <div class="td-actions" style="margin-top:.7rem">
-      <button type="button" class="btn btn-sm btn-primary" ${bindAction('click',()=>openSignaturePad({title:'Draw your e-signature',confirmLabel:'Save e-signature',
-        note:'It is placed above your name on the certificates and dental records you issue.',
-        onSave:async data=>{await saveMySignature(data);refreshSignatureCard();toast('E-signature saved.','success');}}))}><i class="bi bi-pen" aria-hidden="true"></i> ${sig?'Draw again':'Draw e-signature'}</button>
-      ${sig?`<button type="button" class="btn btn-sm" ${bindAction('click',async()=>{try{await saveMySignature('');refreshSignatureCard();toast('E-signature removed.','success');}catch(error){toast(error?.message||'The e-signature could not be removed.','error');}})}>Remove</button>`:''}
-    </div>
-  </div>`;
-}
-function refreshSignatureCard(){
-  const card=document.getElementById('acc-signature');
-  if(card)card.outerHTML=signatureCardHtml();
 }
 
 export function initializeFeature(){}

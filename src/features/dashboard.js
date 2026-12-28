@@ -15,11 +15,61 @@ import {showDatabaseSkeleton} from './loadingSkeletons.js';
 import {treatmentRecords} from './treatmentService.js';
 import {viewTreatment} from './treatmentForm.js';
 import {viewAppt} from './appointmentDetails.js';
+import {renderDashboardCalendar} from './clinicCalendar.js';
+import {calendarClinicFor} from '../domain/clinic-calendar.js';
 import {bindAction} from '../dependencies.js';
+// Past bookings still open have no recorded result yet (the doctor or front desk closes them).
+function openPastBookings(today){return appointmentRecords().filter(a=>['Scheduled','Confirmed'].includes(a.status)&&a.date<today);}
+
+// What the signed-in person has to act on, as [title, detail, tone] rows.
+function attentionRows(){
+  const user=appState.auth.currentUser,today=appState.clinicInformation.TODAY,rows=[];
+  const many=(n,word)=>`${n} ${word}${n===1?'':'s'}`;
+  if(user.role==='Patient'){
+    const pt=appState.auth.currentPatient;if(!pt)return rows;
+    const upcoming=appointmentRecords().filter(a=>a.patientId===pt.id&&a.status==='Scheduled'&&a.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+    const followUp=treatmentRecords().filter(t=>t.patientId===pt.id&&!t.archived).map(t=>t.followupDate).filter(d=>d&&d>=today).sort()[0];
+    const reminders=appState.data.DB.medReminders.filter(r=>r.patientId===pt.id&&r.status==='active'&&r.endDate>=today);
+    const next=upcoming[0];
+    if(next)rows.push(['Next appointment',fmtDate(next.date)+' at '+fmtTime(next.time)+' · '+escapeHtml(next.clinic),'success']);
+    if(followUp&&!upcoming.some(a=>a.date>=followUp))rows.push(['Follow-up visit due','Your doctor asked to see you again on '+fmtDate(followUp)+'. Book an appointment for that day.','warn']);
+    if(reminders.length)rows.push([many(reminders.length,'medication')+' to take',reminders.slice(0,2).map(r=>escapeHtml(r.medicationName)).join(', ')+' · see My Health Records','warn']);
+  }else if(user.role==='Doctor'){
+    const mine=appointmentRecords().filter(a=>a.doctorId===user.id);
+    const next=mine.filter(a=>a.date===today&&a.status==='Scheduled').sort((a,b)=>a.time.localeCompare(b.time))[0];
+    const scheduled=mine.filter(a=>a.status==='Scheduled'&&a.date>=today).length;
+    const certDrafts=(appState.data.DB.certRequests||[]).filter(r=>r.status==='Awaiting Signature'&&r.doctorId===user.id).length;
+    if(next){const pt=getPatientById(next.patientId);rows.push(['Next patient',fmtTime(next.time)+' · '+escapeHtml(pt?pt.fname+' '+pt.lname:'Patient')+' · '+escapeHtml(next.service),'success']);}
+    if(scheduled)rows.push([many(scheduled,'scheduled appointment'),'Review your upcoming schedule and patient list.','warn']);
+    if(certDrafts)rows.push([many(certDrafts,'certificate draft'),'Finish, sign and issue, or discard them.','warn']);
+  }else if(user.role==='Staff'){
+    const lowStock=getLowStock(),needsOutcome=openPastBookings(today);
+    if(lowStock.length)rows.push([many(lowStock.length,'low-stock item'),lowStock.slice(0,2).map(i=>escapeHtml(i.name)).join(', ')+(lowStock.length>2?' and more':''),'danger']);
+    if(needsOutcome.length)rows.push([many(needsOutcome.length,'past booking')+' without an outcome','Mark them completed, no-show, or return for reappointment.','warn']);
+  }else{
+    const users=appState.data.DB.users;
+    const pending=users.filter(u=>u.status==='Pending').length;
+    const suspended=users.filter(u=>u.status==='Suspended'&&(u._realSupabase||!user._realSupabase)).length;
+    if(pending)rows.push([many(pending,'account')+' to verify','New registrations are waiting in the Approval Queue.','warn']);
+    if(suspended)rows.push([many(suspended,'suspended account'),'Review them in User Management.','info']);
+  }
+  return rows;
+}
+
+// Fills the top bar's Needs Attention button and its list.
+export function updateAttention(){
+  const list=document.getElementById('attn-list'),count=document.getElementById('attn-count');
+  if(!list||!count||!appState.auth.currentUser)return;
+  const rows=attentionRows();
+  count.textContent=rows.length;count.hidden=!rows.length;
+  list.innerHTML=(rows.length?rows:[['You are all caught up','Nothing needs your attention right now.','success']]).map(row=>dashboardAttentionItem(...row)).join('');
+}
+
 // ================================================================
 // DASHBOARD A — Priority + Trends for every CampusCare user role.
 // ================================================================
 export function renderDashboard(){
+  updateAttention();
   const c=document.getElementById('app-content');
   const role=appState.auth.currentUser.role;
   followTodayIfDefaultRange();
@@ -73,11 +123,6 @@ export function renderDashboard(){
     const followUp=visits.map(t=>t.followupDate).filter(d=>d&&d>=today).sort()[0];
     const articles=healthResourceRecords().filter(r=>r.published).sort((a,b)=>String(b.publishedAt||b.createdAt).localeCompare(String(a.publishedAt||a.createdAt))).slice(0,3);
     const next=upcoming[0];
-    let attention='';
-    if(next)attention+=dashboardAttentionItem('Next appointment',`${fmtDate(next.date)} at ${fmtTime(next.time)} · ${escapeHtml(next.clinic)}`,'success');
-    if(followUp&&!upcoming.some(a=>a.date>=followUp))attention+=dashboardAttentionItem('Follow-up visit due',`Your doctor asked to see you again on ${fmtDate(followUp)}. Book an appointment for that day.`,'warn');
-    if(reminders.length)attention+=dashboardAttentionItem(`${plural(reminders.length,'medication')} to take`,reminders.slice(0,2).map(r=>escapeHtml(r.medicationName)).join(', ')+' · see My Health Records','warn');
-    if(!attention)attention=dashboardAttentionItem('You are all caught up','No urgent items need your attention right now.','success');
     const dateTile=d=>{const [y,m,day]=String(d).split('-');return `<span class="pd-date"><small>${new Date(Number(y),Number(m)-1,Number(day)).toLocaleString('en-US',{month:'short'})}</small>${Number(day)}</span>`;};
     c.innerHTML=`<div class="dashboard-a">
       <div class="dashboard-a-head"><div><h3>${greeting}, ${escapeHtml(appState.auth.currentUser.fname)}.</h3><p>Your appointments, visits and health reminders in one place.</p></div></div>
@@ -94,7 +139,6 @@ export function renderDashboard(){
           ${upcoming.length?`<div class="pd-list">${upcoming.slice(0,3).map(a=>{const d=getUserById(a.doctorId);return `<button type="button" class="pd-item" ${bindAction('click',()=>viewAppt(a.id))}>${dateTile(a.date)}<span class="pd-text"><strong>${escapeHtml(a.service)}</strong><small>${fmtTime(a.time)} · ${escapeHtml(a.clinic)} · ${d?escapeHtml(docName(d)):'Doctor to be assigned'}</small></span>${statusBadge(a.status)}</button>`;}).join('')}</div>`
             :`<div class="empty-state"><i class="bi bi-calendar-plus" aria-hidden="true" style="font-size:1.5rem"></i><p>No upcoming appointments.</p><button class="btn btn-primary btn-sm" ${bindAction('click',()=>{navTo('my-appointments');import('./bookingForm.js').then(m=>m.openBookApptModal());})}>Book a visit</button></div>`}
         </div>
-        <div class="card dashboard-attn-card"><div class="card-header"><h3>Needs Attention</h3></div><div class="dashboard-attn-list">${attention}</div></div>
       </div>
       <div class="pd-row">
         <div class="card pd-card"><div class="card-header"><h3>Recent visits</h3><button class="btn btn-xs" ${bindAction('click',()=>navTo('my-records'))}>My Health Records</button></div>
@@ -119,12 +163,6 @@ export function renderDashboard(){
     const uniquePatients=new Set(completed.map(a=>a.patientId)).size;
     const visitTrend=dashboardRangeCounts(a=>a.doctorId===appState.auth.currentUser.id&&a.status==='Completed');
     const next=todayMine.find(a=>a.status==='Scheduled');
-    let attention='';
-    if(next){const pt=getPatientById(next.patientId);attention+=dashboardAttentionItem('Next patient',`${fmtTime(next.time)} · ${pt?pt.fname+' '+pt.lname:'Patient'} · ${next.service}`,'success');}
-    if(scheduled.length)attention+=dashboardAttentionItem(`${scheduled.length} scheduled appointment${scheduled.length>1?'s':''}`,'Review your upcoming schedule and patient list.','warn');
-    const certDrafts=(appState.data.DB.certRequests||[]).filter(r=>r.status==='Awaiting Signature'&&r.doctorId===appState.auth.currentUser.id).length;
-    if(certDrafts)attention+=dashboardAttentionItem(`${certDrafts} certificate draft${certDrafts>1?'s':''}`,'Finish, sign and issue, or discard them.','warn');
-    if(!attention)attention=dashboardAttentionItem('Schedule is clear','No urgent items need your attention.','success');
     const todayCompleted=todayMine.filter(a=>a.status==='Completed').length;
     // A patient's first completed visit with this doctor marks when they joined the doctor's list.
     const firstVisits=[...[...completed].sort((a,b)=>a.date.localeCompare(b.date)).reduce((first,a)=>first.has(a.patientId)?first:first.set(a.patientId,a),new Map()).values()];
@@ -138,11 +176,16 @@ export function renderDashboard(){
       </div>
       ${dashboardMobileQuickLinks(role)}
       <div class="dashboard-a-main">
+        <div class="dashboard-side">
         <div class="card dashboard-trend-card"><div class="card-header"><div><h3>Patient Visits</h3><div class="text-muted">${rangeLabel}</div></div>${dashboardChartControlHtml()}</div><div class="dashboard-trend-wrap">${dashboardTrendSvg(visitTrend,'Visits')}</div></div>
-        <div class="card dashboard-attn-card"><div class="card-header"><h3>Needs Attention</h3></div><div class="dashboard-attn-list">${attention}</div></div>
+      <div class="card"><div class="card-header"><h3>Schedule · ${fmtDate(today)}</h3><button class="btn btn-xs" ${bindAction('click',(event,element)=>{navTo('my-patients')})}>My Patients</button></div>${todayMine.length?`<div class="table-wrap"><table><thead><tr><th>Time</th><th>Patient</th><th>College</th><th>Service</th><th>Status</th></tr></thead><tbody>${todayMine.map(a=>{const pt=getPatientById(a.patientId);return `<tr><td>${fmtTime(a.time)}</td><td>${escapeHtml(pt?pt.fname+' '+pt.lname:'Unknown')}</td><td>${collegeBadge(a.college)}</td><td>${escapeHtml(a.service)}</td><td>${statusBadge(a.status)}${triageVitalsChipHtml(a)}</td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty-state"><p>No appointments scheduled for today.</p></div>'}</div>
+        </div>
+        <div class="dashboard-side">
+          <div class="card dash-calendar"><div id="cq-month"></div><div id="cq-queue" class="dash-queue"></div></div>
+        </div>
       </div>
-      <div class="card"><div class="card-header"><h3>Schedule · ${fmtDate(today)}</h3><button class="btn btn-xs" ${bindAction('click',(event,element)=>{navTo('my-patients')})}>My Patients</button></div>${todayMine.length?`<div class="table-wrap"><table><thead><tr><th>Time</th><th>Patient</th><th>College</th><th>Service</th><th>Status</th></tr></thead><tbody>${todayMine.map(a=>{const pt=getPatientById(a.patientId);return `<tr><td>${fmtTime(a.time)}</td><td>${pt?pt.fname+' '+pt.lname:'Unknown'}</td><td>${collegeBadge(a.college)}</td><td>${a.service}</td><td>${statusBadge(a.status)}${triageVitalsChipHtml(a)}</td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty-state"><p>No appointments scheduled for today.</p></div>'}</div>
     </div>`;
+    renderDashboardCalendar();
     return;
   }
 
@@ -150,27 +193,26 @@ export function renderDashboard(){
   if(role==='Staff'){
     const scheduled=appointmentRecords().filter(a=>a.status==='Scheduled');
     const todayCompleted=appointmentRecords().filter(a=>dashboardInRange(a.date)&&a.status==='Completed').length;
-    let attention='';
-    if(lowStock.length)attention+=dashboardAttentionItem(`${lowStock.length} low-stock item${lowStock.length>1?'s':''}`,`${lowStock.slice(0,2).map(i=>i.name).join(', ')}${lowStock.length>2?' and more':''}`,'danger');
-    // Past bookings still open have no recorded result yet (the doctor or front desk closes them).
-    const needsOutcome=appointmentRecords().filter(a=>['Scheduled','Confirmed'].includes(a.status)&&a.date<today);
-    if(needsOutcome.length)attention+=dashboardAttentionItem(`${needsOutcome.length} past booking${needsOutcome.length>1?'s':''} without an outcome`,'Mark them completed, no-show, or return for reappointment.','warn');
-    if(!attention)attention=dashboardAttentionItem('Operations look good','No urgent clinic items need attention.','success');
+    const needsOutcome=openPastBookings(today);
+    const hasCalendar=Boolean(calendarClinicFor(appState.auth.currentUser));
     c.innerHTML=`<div class="dashboard-a">
       <div class="dashboard-a-head"><div><h3>${greeting}, ${escapeHtml(appState.auth.currentUser.fname)}.</h3><p>Monitor clinic flow and operational tasks for the selected date.</p></div><div style="display:flex;gap:.55rem;align-items:end;flex-wrap:wrap">${dashboardControlsHtml()}</div></div>
       <div class="dashboard-a-grid">
         ${dashboardStatCard("Today's appointments",allToday.length,`${allToday.filter(a=>a.status==='Completed').length} completed · ${allToday.filter(a=>a.status==='Scheduled').length} remaining`,note('Across all clinics today'),'bi-clock')}
         ${dashboardStatCard('Appointments in range',allRange.length,`<strong>${todayCompleted}</strong> completed · ${rangeLabel}`,trend(appointmentRecords().filter(a=>a.status!=='Cancelled')),'bi-calendar-event')}
         ${dashboardStatCard('Needs outcome',needsOutcome.length,needsOutcome.length?'Past bookings to close':'Every past booking is closed',note('Completed, no-show or reappointment'),'bi-clipboard-check',needsOutcome.length?'attention':'')}
-        ${dashboardStatCard('Low stock',lowStock.length,lowStock.length?'Inventory needs review':'Inventory levels healthy',note(lowStock.length?`${lowStock.slice(0,2).map(i=>i.name).join(', ')}${lowStock.length>2?' and more':''}`:'All items above their thresholds'),'bi-exclamation-triangle',lowStock.length?'critical':'')}
+        ${dashboardStatCard('Low stock',lowStock.length,lowStock.length?'Inventory needs review':'Inventory levels healthy',note(lowStock.length?`${lowStock.slice(0,2).map(i=>escapeHtml(i.name)).join(', ')}${lowStock.length>2?' and more':''}`:'All items above their thresholds'),'bi-exclamation-triangle',lowStock.length?'critical':'')}
       </div>
       ${dashboardMobileQuickLinks(role)}
       <div class="dashboard-a-main">
+        <div class="dashboard-side">
         <div class="card dashboard-trend-card"><div class="card-header"><div><h3>Patient Visits</h3><div class="text-muted">${rangeLabel}</div></div>${dashboardChartControlHtml()}</div><div class="dashboard-trend-wrap">${dashboardTrendSvg(globalTrend,'Visits')}</div></div>
-        <div class="card dashboard-attn-card"><div class="card-header"><h3>Needs Attention</h3></div><div class="dashboard-attn-list">${attention}</div></div>
+        <div class="card"><div class="card-header"><h3>Today's Appointments</h3><button class="btn btn-xs" ${bindAction('click',(event,element)=>{navTo('appointments')})}>View All</button></div>${allToday.length?`<div class="table-wrap"><table><thead><tr><th>Time</th><th>Patient</th><th>Clinic</th><th>Doctor</th><th>Status</th></tr></thead><tbody>${allToday.slice(0,8).map(a=>{const pt=getPatientById(a.patientId),d=getUserById(a.doctorId);return `<tr><td>${fmtTime(a.time)}</td><td>${escapeHtml(pt?pt.fname+' '+pt.lname:'Unknown')}</td><td>${escapeHtml(a.clinic)}</td><td>${escapeHtml(d?docName(d):'Unknown')}</td><td>${statusBadge(a.status)}</td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty-state"><p>No appointments today.</p></div>'}</div>
+        </div>
+        ${hasCalendar?'<div class="dashboard-side"><div class="card dash-calendar"><div id="cq-month"></div><div id="cq-queue" class="dash-queue"></div></div></div>':''}
       </div>
-      <div class="card"><div class="card-header"><h3>Today's Appointments</h3><button class="btn btn-xs" ${bindAction('click',(event,element)=>{navTo('appointments')})}>View All</button></div>${allToday.length?`<div class="table-wrap"><table><thead><tr><th>Time</th><th>Patient</th><th>Clinic</th><th>Doctor</th><th>Status</th></tr></thead><tbody>${allToday.slice(0,8).map(a=>{const pt=getPatientById(a.patientId),d=getUserById(a.doctorId);return `<tr><td>${fmtTime(a.time)}</td><td>${pt?pt.fname+' '+pt.lname:'Unknown'}</td><td>${a.clinic}</td><td>${d?docName(d):'Unknown'}</td><td>${statusBadge(a.status)}</td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty-state"><p>No appointments today.</p></div>'}</div>
     </div>`;
+    renderDashboardCalendar();
     return;
   }
 
@@ -179,10 +221,6 @@ export function renderDashboard(){
   const patientCohort=(appState.auth.currentUser?._realSupabase?appState.data.DB.patients.filter(p=>p._realSupabase):appState.data.DB.patients).filter(p=>!p.archived);
   const team=['Doctor','Staff'].map(r=>[r,users.filter(u=>u.role===r&&u.status==='Active').length]);
   const suspended=users.filter(u=>u.status==='Suspended').length;
-  let attention='';
-  if(pendingUsers.length)attention+=dashboardAttentionItem(`${pendingUsers.length} account${pendingUsers.length>1?'s':''} to verify`,'New registrations are waiting in the Approval Queue.','warn');
-  if(suspended)attention+=dashboardAttentionItem(`${suspended} suspended account${suspended>1?'s':''}`,'Review them in User Management.','info');
-  if(!attention)attention=dashboardAttentionItem('All accounts in order','No registrations are waiting for verification.','success');
   const waiting=[...pendingUsers].sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))).slice(0,6);
   c.innerHTML=`<div class="dashboard-a">
     <div class="dashboard-a-head"><div><h3>${greeting}, ${escapeHtml(appState.auth.currentUser.fname)}.</h3><p>Accounts, verification and clinic-wide oversight.</p></div><div style="display:flex;gap:.55rem;align-items:end;flex-wrap:wrap">${dashboardControlsHtml()}</div></div>
@@ -195,7 +233,6 @@ export function renderDashboard(){
     ${dashboardMobileQuickLinks(role)}
     <div class="dashboard-a-main">
       <div class="card dashboard-trend-card"><div class="card-header"><div><h3>Patient Visits</h3><div class="text-muted">${rangeLabel}</div></div><div style="display:flex;align-items:center;gap:.45rem">${dashboardChartControlHtml()}<button class="btn btn-xs" ${bindAction('click',(event,element)=>{navTo('reports')})}>Analyze</button></div></div><div class="dashboard-trend-wrap">${dashboardTrendSvg(globalTrend,'Visits')}</div></div>
-      <div class="card dashboard-attn-card"><div class="card-header"><h3>Needs Attention</h3></div><div class="dashboard-attn-list">${attention}</div></div>
     </div>
     <div class="card"><div class="card-header"><h3>Waiting for Verification</h3><button class="btn btn-xs" ${bindAction('click',()=>navTo('approvals'))}>Open queue</button></div>
       ${waiting.length?`<div class="table-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Registered</th></tr></thead><tbody>${waiting.map(u=>`<tr><td><strong>${escapeHtml(u.lname)}, ${escapeHtml(u.fname)}</strong></td><td>${escapeHtml(u.personType||'Patient')}</td><td>${u.createdAt?fmtDate(String(u.createdAt).slice(0,10)):'—'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty-state"><p>No registrations are waiting.</p></div>'}

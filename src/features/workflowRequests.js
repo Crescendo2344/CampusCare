@@ -155,7 +155,7 @@ export function approveScheduleChange(reqId,note=''){
 
   showConfirmDialog({
     title:'Approve Schedule Change',
-    message:`Approve the requested schedule change for <strong>${docName(doc)}</strong>, effective ${fmtDate(effDate)}?`,
+    message:`Approve the requested schedule change for <strong>${escapeHtml(docName(doc))}</strong>, effective ${fmtDate(effDate)}?`,
     confirmLabel:'Approve',
     onConfirm:async()=>{
       try{
@@ -214,7 +214,7 @@ export function rejectScheduleChange(reqId,note=''){
 
   showConfirmDialog({
     title:'Reject Schedule Change',
-    message:`Reject this schedule change request${doc?' for <strong>'+docName(doc)+'</strong>':''}?`,
+    message:`Reject this schedule change request${doc?' for <strong>'+escapeHtml(docName(doc))+'</strong>':''}?`,
     confirmLabel:'Reject',
     danger:true,
     onConfirm:async()=>{

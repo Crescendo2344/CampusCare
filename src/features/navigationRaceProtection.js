@@ -14,6 +14,7 @@ import {saveWarm} from '../services/warm-cache.js';
 import {bindAction,createOperationalService} from '../dependencies.js';
 import {articleIconHtml} from '../ui/app-icons.js';
 import {articleBodyHtml,readingMinutes,relatedArticles} from '../domain/health-articles.js';
+import {updateAttention} from './dashboard.js';
 // ================================================================
 // NAVIGATION RACE PROTECTION
 // ================================================================
@@ -56,23 +57,18 @@ export function recordPageHistory(id,historyMode){
     window.history.pushState({...window.history.state,campuscareNavigation:{account,page:id,index:previous.index+1}},'');
   }
 }
-// The open page survives a refresh: it is kept for this browser tab only (a page name, no records).
-const pageKey=()=>appState.auth.currentUser?`campuscare.page.${appState.auth.currentUser.id}`:'';
-export function rememberedPage(){try{return pageKey()&&sessionStorage.getItem(pageKey())||'';}catch{return '';}}
-function rememberPage(id){try{if(pageKey())sessionStorage.setItem(pageKey(),id);}catch{/* storage unavailable */}}
 // Old links to removed pages (messages; the patient certificate page) land on the dashboard.
 const RETIRED_PAGES=new Set(['messages','my-certificates','certificates']);
 export function navTo(id,{historyMode='push'}={}){
   if(!appState.auth.currentUser)return;
   // The Clinic Calendar & Queue moved into the Appointments page; old links open it there.
-  if(id==='clinic-calendar'){(appState.appointments??={}).mode='calendar';id='appointments';}
+  if(id==='clinic-calendar')id='dashboard';
   if(RETIRED_PAGES.has(id))id='dashboard';
   // Each role opens only the pages in its own menu (admin: accounts; staff: front desk; doctor: clinical).
   const hiddenPages=pagesHiddenFor(appState.auth.currentUser);
   const allowed=(appState.topbarAndNavigation.NAV_CONFIG?.[appState.auth.currentUser.role]||[]).map(item=>item.id).filter(id=>id&&!hiddenPages.includes(id));
   if(allowed.length&&!allowed.includes(id))id='dashboard';
   recordPageHistory(id,historyMode);
-  rememberPage(id);
   if(window.innerWidth<=768) toggleSidebar(false);
   document.querySelectorAll('[id^="nav-"]').forEach(el=>el.classList.remove('active'));
   const btn=document.getElementById('nav-'+id);
@@ -86,7 +82,13 @@ export function navTo(id,{historyMode='push'}={}){
     'feedback-issues':'Feedback & Issues','health_education':'Health Education',fitness:'Fitness Assessments','activity-log':'Activity Log',
     'dental-survey':'Dental Clinic Survey','survey-results':'Survey Results'
   }[id]||id;
+  const titleIcon=document.createElement('i');
+  titleIcon.className='bi '+(appState.topbarAndNavigation.NAV_UI_ICONS?.[id]||'bi-house');
+  titleIcon.setAttribute('aria-hidden','true');
+  document.getElementById('top-title').prepend(titleIcon);
   renderPage(id);
+  document.getElementById('attn-panel')?.hidePopover?.();
+  updateAttention();
   void acknowledgeNavAttention(id);
   window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -149,7 +151,7 @@ export function articleCategoryColor(cat){
 // In the reader the whole photo shows over a blurred copy of itself instead of being cropped.
 export function articleBannerHtml(art,variant='card'){
   const [c1,c2]=articleCategoryColor(art.category);
-  const photo=art.photo?escapeHtml(art.photo):'';
+  const photo=art.photo?escapeHtml(String(art.photo).replace(/['\\\r\n]/g,c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0'))):'';
   return `<div class="he-media he-media-${variant}" style="--c1:${c1};--c2:${c2}${photo&&variant==='reader'?`;--img:url('${photo}')`:''}">
     <span class="article-banner-icon">${articleIconHtml(art.icon)}</span>
     ${photo?`<img class="he-img" src="${photo}" alt="" loading="lazy" decoding="async">`:''}
@@ -184,7 +186,7 @@ export async function renderHealthEducation() {
   const ui=heUi(),editor=isArticleEditor();
   c.innerHTML=`
     <div class="he-head">
-      <div><h2><i class="bi bi-book" aria-hidden="true"></i> Health Education</h2><p id="he-count"></p></div>
+      <div><p id="he-count"></p></div>
       ${editor?`<button class="btn btn-primary btn-sm" ${bindAction('click',()=>openArticleModal())}><i class="bi bi-plus-lg" aria-hidden="true"></i> New article</button>`:''}
     </div>
     <div class="he-toolbar">
