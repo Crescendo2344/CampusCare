@@ -217,7 +217,7 @@ export function reviewAutoVerified(id){
   openModal(`<div class="modal modal-xl approval-review-modal">
     <div class="modal-header"><div><h3>Auto-verified account</h3><div class="text-muted">${escapeHtml(name)} · verified ${escapeHtml(fmtDateTime(u.autoVerifiedAt))} after confirming their email</div></div><button class="close-btn" ${bindAction('click',()=>closeAllModals())}>✕</button></div>
     <div class="modal-body">
-      <div class="approval-precheck ${u.idScan?.name_match&&u.idScan?.id_match?'ok':''}" role="note"><strong><i class="bi bi-upc-scan" aria-hidden="true"></i> ID scan at registration</strong> <span class="approval-flags">${idScanChips(u.idScan)}</span>${u.idScan?` <small class="text-muted">Read with ${escapeHtml(String(u.idScan.confidence??'—'))}% confidence in the applicant's browser; compare the photos yourself.</small>`:''}</div>
+      <div class="approval-precheck ${u.idScan?.name_match&&u.idScan?.id_match?'ok':''}" role="note"><strong><i class="bi bi-upc-scan" aria-hidden="true"></i> ID scan at registration</strong> <span class="approval-flags">${idScanChips(u.idScan)}</span>${u.idScan?` <small class="text-muted">${u.idScan.confidence===null?'Read by AI':`Read with ${escapeHtml(String(u.idScan.confidence??'—'))}% confidence in the applicant's browser`}; compare the photos yourself.</small>`:''}</div>
       <div class="approval-review-grid">
         <section class="approval-review-section"><h4>Identity evidence</h4><div class="approval-compare">
           ${card('Selfie holding the ID',u.verificationSelfie,`${name} - Selfie`)}${card(`${docLabel} — Front`,u.idFileData,'ID Front')}${card(`${docLabel} — Back`,u.idBackData,'ID Back')}

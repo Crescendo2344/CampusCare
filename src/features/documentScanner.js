@@ -1,7 +1,7 @@
 // documentScanner: imported feature APIs; state belongs to explicit application namespaces.
 import {state as appState} from '../app/state.js';
 import {resetRegistrationIds} from './idVerification.js';
-import {currentSemester,getSemester,resetSelfiePreview} from './inputValidation.js';
+import {currentSemester,fmtDate,getSemester,resetSelfiePreview} from './inputValidation.js';
 import {escapeHtml} from './issueReports.js';
 import {applyNavBadges} from './topbarAndNavigation.js';
 import {appointmentRecords} from './appointmentService.js';
@@ -37,7 +37,7 @@ export function loadTesseract(){
 // Invalidate in-flight recognition when an ID is replaced or the person type changes.
 export function clearRegistrationScan(){
   appState.documentScanner.scanVersion=(appState.documentScanner.scanVersion||0)+1;
-  Object.assign(appState.documentScanner,{lastOcrRawText:'',lastOcrAllText:'',lastOcrVote:null,lastOcrBackText:'',lastOcrCleanText:'',lastOcrConfidence:0,lastOcrDocumentType:'',lastOcrDetectedId:'',scanSummary:null,lastFilled:[]});
+  Object.assign(appState.documentScanner,{lastOcrRawText:'',lastOcrAllText:'',lastOcrVote:null,lastOcrBackText:'',lastOcrCleanText:'',lastOcrConfidence:0,lastOcrDocumentType:'',lastOcrDetectedId:'',scanSummary:null,lastFilled:[],aiDetails:{},backIdNumber:''});
   scannerStatus();
   const note=document.getElementById('r-id-scan-note');if(note)note.hidden=true;
 }
@@ -120,6 +120,58 @@ function readingScore(text,confidence){
   return (extractIdName(text)?2:0)+(extractIdNumber(text,ptype)?2:0)+(Number(confidence)||0)/100;
 }
 
+// The read-id edge function (Gemini) reads far better than the browser. Null means use the local scan.
+async function readIdWithAi(dataUrl){
+  const {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY}=appState.supabaseClient||{};
+  if(!SUPABASE_URL)return null;
+  try{
+    const img=await loadImage(dataUrl),scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+    const response=await fetch(`${SUPABASE_URL}/functions/v1/read-id`,{
+      method:'POST',
+      headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({image:canvas.toDataURL('image/jpeg',.9),person_type:document.getElementById('r-ptype')?.value||'Student'}),
+      signal:window.AbortSignal.timeout(30000)
+    });
+    const fields=response.ok?(await response.json())?.fields:null;
+    return fields&&Object.keys(fields).length?fields:null;
+  }catch{return null;}
+}
+
+// Stored in the same shape as a local reading, so matching and corrections work the same way.
+function applyAiReading(fields,side){
+  const scanner=appState.documentScanner;
+  // Only the front names the holder; a name on the back may be the emergency contact.
+  const name=side==='front'&&fields.first_name&&fields.last_name?{first:fields.first_name,last:fields.last_name}:null;
+  const text=[name&&`${name.first} ${name.last}`,fields.id_number,fields.college].filter(Boolean).join('\n');
+  scanner.aiDetails={...scanner.aiDetails,...fields};
+  if(side==='back'){scanner.lastOcrBackText=text;scanner.backIdNumber=fields.id_number||'';}
+  else{
+    scanner.lastOcrRawText=scanner.lastOcrAllText=text;
+    scanner.lastOcrVote={name,nameVotes:name?2:0,idNumber:fields.id_number||'',idVotes:fields.id_number?2:0,readings:1};
+    scanner.lastOcrConfidence=null;
+  }
+  handleOcrResult(side);
+}
+
+// Details only some IDs print. Returns the labels of the fields it filled.
+function fillAiDetails(){
+  const details=appState.documentScanner.aiDetails||{},filled=[];
+  for(const [key,id,label] of [['sex','r-sex','sex'],['blood_type','r-blood','blood type'],['emergency_contact_name','r-ename','emergency contact name'],['emergency_contact_number','r-econtact','emergency contact number']]){
+    const input=document.getElementById(id);
+    if(!fillFromScan(input,details[key],key))continue;
+    input.dispatchEvent(new window.Event('change',{bubbles:true}));filled.push(label);
+  }
+  const dob=document.getElementById('r-dob');
+  if(fillFromScan(dob,details.birth_date,'birth_date')){
+    const label=document.getElementById('r-dob-label');if(label)label.textContent=fmtDate(details.birth_date);
+    dob.dispatchEvent(new window.Event('change',{bubbles:true}));filled.push('date of birth');
+  }
+  return filled;
+}
+
 // side: 'front' reads everything; 'back' only fills what the front did not give (usually the ID number).
 export async function analyzeIdImage(dataUrl,{side='front'}={}){
   if(side==='front')clearRegistrationScan();
@@ -127,6 +179,9 @@ export async function analyzeIdImage(dataUrl,{side='front'}={}){
   showScanNote('Reading your ID…','busy');
   let worker=null;
   try{
+    const fields=await readIdWithAi(dataUrl);
+    if(!current())return;
+    if(fields){applyAiReading(fields,side);return;}
     const Tesseract=await loadTesseract();
     const image=await loadImage(dataUrl);
     let detected=null;
@@ -248,10 +303,17 @@ export function handleOcrResult(side='front'){
   const collegeInput=document.getElementById('r-college');
   const pt=document.getElementById('r-ptype')?.value||'Student';
   const text=[appState.documentScanner.lastOcrRawText,appState.documentScanner.lastOcrBackText].filter(Boolean).join('\n');
-  if(!fnameInput||!lnameInput||!idInput||!text){if(side==='front')showScanNote('Nothing readable was found on the ID photo. Type your details yourself, or retake a sharper photo.','warn');return;}
+  const extras=fillAiDetails();
+  if(!fnameInput||!lnameInput||!idInput||!text){
+    if(extras.length)showScanNote(`Filled from your ID: ${extras.join(', ')}. Please check them.`,'ok');
+    else if(side==='front')showScanNote('Nothing readable was found on the ID photo. Type your details yourself, or retake a sharper photo.','warn');
+    return;
+  }
 
   appState.documentScanner.lastOcrDocumentType=detectRegistrationDocumentType(appState.documentScanner.lastOcrRawText||text);
   const vote=appState.documentScanner.lastOcrVote;
+  const backId=appState.documentScanner.backIdNumber;
+  if(vote&&!vote.idNumber&&backId)Object.assign(vote,{idNumber:backId,idVotes:2});
   appState.documentScanner.lastOcrDetectedId=vote?(vote.idVotes>=2||vote.readings===1?vote.idNumber:''):extractIdNumber(text,pt);
   const filled=[];
   const name=vote?(vote.nameVotes>=2||vote.readings===1?vote.name:null):extractIdName(appState.documentScanner.lastOcrRawText||text);
@@ -263,7 +325,7 @@ export function handleOcrResult(side='front'){
   const units=pt==='Non-Teaching Personnel'?appState.documentScanner.REGISTRATION_NONTEACHING_DEPARTMENTS:appState.documentScanner.REGISTRATION_ACADEMIC_UNITS;
   const unit=detectUnit(text,units||[]);
   if(collegeInput&&unit&&!collegeInput.value){collegeInput.value=unit;collegeInput.dispatchEvent(new window.Event('change',{bubbles:true}));filled.push(pt==='Non-Teaching Personnel'?'department':'college');}
-  appState.documentScanner.lastFilled=filled;
+  appState.documentScanner.lastFilled=[...filled,...extras];
   recheckNameMatch();
 }
 
@@ -279,7 +341,7 @@ export function recheckNameMatch(){
   const typed={first:inputs.first?.value.trim()||'',last:inputs.last?.value.trim()||'',idNo:inputs.idNo?.value.trim()||''};
   const match=scanMatches(text,typed);
   const filled=scanner.lastFilled||[];
-  scanner.scanSummary={...match,confidence:scanner.lastOcrConfidence||0,document_type:scanner.lastOcrDocumentType||'',filled};
+  scanner.scanSummary={...match,confidence:scanner.lastOcrConfidence===null?null:scanner.lastOcrConfidence||0,document_type:scanner.lastOcrDocumentType||'',filled};
   const vote=scanner.lastOcrVote||{};
   // Only what at least two readings agree on counts as "the ID shows"; one garbled reading does not.
   const idName=vote.nameVotes>=2||vote.readings===1?vote.name||null:null;
