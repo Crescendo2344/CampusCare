@@ -96,10 +96,10 @@ export function renderDoctorScheduleRows(){
         :x.isWorking?`<span class="dsb-cell work" title="${escapeHtml(shiftLabel(x))}"><b>${escapeHtml(shortTime(x.startTime))}</b><span class="sr-only"> to </span><b>${escapeHtml(shortTime(x.endTime))}</b></span>`:'<span class="dsb-cell off">Off</span>';
       return `<td class="dsb-daycell ${isToday?'dsb-today':''}" data-label="${x.day}">${content}</td>`;
     }).join('');
-    return `<tr class="dsb-row" tabindex="0" ${bindAction('click',()=>openDoctorScheduleEditor(d.id))} ${bindAction('keydown',event=>{if(event.key==='Enter'){event.preventDefault();openDoctorScheduleEditor(d.id);}})}>
+    return `<tr class="dsb-row">
       <td><div class="dsb-doc">${userAvatarHtml(d,32)}<div><strong>${escapeHtml(docName(d))}</strong><span>${escapeHtml(d.specialty||'General')}</span>${change?`<span class="badge ${change.status==='Pending'?'badge-warning':'badge-info'}">${change.status==='Pending'?'Change requested':'Changes '+escapeHtml(fmtDate(change.effectiveDate))}</span>`:''}</div></div></td>
       ${cells}
-      <td class="dsb-cap" data-label="Bookings"><div class="dsb-cap-in"><div><strong>${d.slotDuration||60} min</strong><span>${Math.min(d.maxPatients||20,stats.maxSlots||d.maxPatients||20)}/day · ${stats.weeklyHours} h/wk</span></div><button class="btn btn-xs btn-info dsb-edit" aria-label="Edit ${escapeHtml(docName(d))}'s schedule" title="Edit schedule" ${bindAction('click',event=>{event.stopPropagation();openDoctorScheduleEditor(d.id);})}><i class="bi bi-pencil"></i></button></td>
+      <td class="dsb-cap" data-label="Bookings"><div class="dsb-cap-in"><div><strong>${d.slotDuration||60} min</strong><span>${Math.min(d.maxPatients||20,stats.maxSlots||d.maxPatients||20)}/day · ${stats.weeklyHours} h/wk</span></div><button class="btn btn-xs btn-info dsb-edit" aria-label="Edit ${escapeHtml(docName(d))}'s schedule" title="Edit schedule" ${bindAction('click',()=>openDoctorScheduleEditor(d.id))}><i class="bi bi-pencil"></i></button></td>
     </tr>`;
   }).join('');
 }

@@ -1,6 +1,6 @@
 // inputValidation: imported feature APIs; state belongs to explicit application namespaces.
 import {emailValidationError} from '../../supabase/functions/_shared/contact-validation.js';
-import {allergiesValidationError,bloodTypeValidationError,emergencyContactNameError,emergencyContactNumberError,heightValidationError,weightValidationError,birthDateValidationError,confirmPasswordValidationError,contactValidationError,nameValidationError,passwordValidationError,schoolIdValidationError,usernameValidationError} from '../../supabase/functions/_shared/registration-validation.js';
+import {bloodTypeValidationError,emergencyContactNameError,emergencyContactNumberError,birthDateValidationError,confirmPasswordValidationError,contactValidationError,nameValidationError,passwordValidationError,schoolIdValidationError,usernameValidationError} from '../../supabase/functions/_shared/registration-validation.js';
 import {state as appState} from '../app/state.js';
 import {displayMarkup,formatters,sanitizeValue,scheduleRules} from '../dependencies.js';
 // ================================================================
@@ -64,23 +64,21 @@ const registrationFieldRules={
   'r-email':()=>value('r-email').trim()?emailValidationError(value('r-email')):'Enter your email address.',
   'r-pass':()=>passwordValidationError(value('r-pass'),{username:value('r-user'),email:value('r-email')}),
   'r-pass2':()=>confirmPasswordValidationError(value('r-pass'),value('r-pass2')),
-  'r-contact':()=>contactValidationError(value('r-contact')),
   'r-ename':()=>emergencyContactNameError(value('r-ename'),value('r-econtact')),
   'r-econtact':()=>emergencyContactNumberError(value('r-econtact'),value('r-contact'),value('r-ename')),
   'r-college':()=>value('r-college')?'':'Select your college or department.',
+  'r-year':()=>value('r-ptype')!=='Student'||value('r-year')?'':'Select your year level.',
   'r-idno':()=>schoolIdValidationError(value('r-idno').trim(),value('r-ptype')||'Student'),
   'r-dob':()=>birthDateValidationError(value('r-dob'),appState.clinicInformation.TODAY),
   'r-sex':()=>value('r-sex')?'':'Select your sex.',
   'r-blood':()=>value('r-blood')?bloodTypeValidationError(value('r-blood')):'',
-  'r-allergies':()=>value('r-allergies').trim()?allergiesValidationError(value('r-allergies')):'',
-  'r-height':()=>value('r-height')?heightValidationError(value('r-height')):'',
-  'r-weight':()=>value('r-weight')?weightValidationError(value('r-weight')):'',
-  'r-selfie':()=>appState.camera.capturedSelfieDataUrl?'':'Use the camera to take a verification selfie while holding the ID you will upload.',
+  'r-contact':()=>value('r-contact').trim()?contactValidationError(value('r-contact')):'Enter your contact number.',
   'r-id':()=>{
     const sides=appState.camera.registrationIds||{};
     if(appState.documentScanner.lastOcrDocumentType==='COR')return 'COR is not accepted. Use the front and back of your Student or Employee ID.';
     return sides.front&&sides.back?'':'Provide the front and back of your Student or Employee ID.';
   },
+  'r-selfie':()=>appState.camera.capturedSelfieDataUrl?'':'Use the camera to take a verification selfie while holding the ID you will upload.',
   'r-privacy-consent':()=>document.getElementById('r-privacy-consent')?.checked?'':'Please read and agree to the Terms of Service and the Privacy Notice and Consent.',
   // Clinic-assisted registration and patient edits (pm-*) use the same rules; account-only fields
   // exist only while creating, and photo steps only while the verification panel is on screen.

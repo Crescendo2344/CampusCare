@@ -129,7 +129,7 @@ export function renderApprovalTable(){
       const flags=queueData.approvalFlags(u,pending);
       const days=queueData.approvalWaitDays(u.createdAt,now);
       const evidence=[['Selfie',u.verificationSelfie],['Front',u.idFileData],['Back',u.idBackData]];
-      return `<tr class="approval-row" ${bindAction('click',()=>reviewApproval(u.id))}>
+      return `<tr class="approval-row">
         <td data-label="Applicant"><div class="approval-applicant">
           ${u.profilePhoto?`<img src="${escapeHtml(u.profilePhoto)}" alt="" ${bindAction('error',(event,element)=>{element.outerHTML=`<span class="approval-applicant-avatar">${applicantInitials(u)}</span>`})}>`:`<span class="approval-applicant-avatar">${applicantInitials(u)}</span>`}
           <div><strong>${escapeHtml(u.lname)}, ${escapeHtml(u.fname)}</strong><small>${escapeHtml(u.email||u.username||'')}</small>${flags.length?`<div class="approval-flags">${flags.map(flagChip).join('')}</div>`:''}</div>
@@ -139,7 +139,7 @@ export function renderApprovalTable(){
         <td data-label="ID No."><strong>${escapeHtml(u.idNo||'—')}</strong></td>
         <td data-label="Evidence"><div class="approval-evidence">${evidence.map(([label,value])=>`<span class="${value?'ok':'missing'}" title="${label} ${value?'submitted':'missing'}"><i class="bi ${value?'bi-check-circle-fill':'bi-x-circle'}" aria-hidden="true"></i>${label}</span>`).join('')}</div></td>
         <td data-label="Waiting"><span class="approval-wait ${days>=queueData.APPROVAL_OVERDUE_DAYS?'overdue':''}" title="Submitted ${u.createdAt?escapeHtml(fmtDateTime(u.createdAt)):'—'}">${queueData.approvalWaitLabel(u.createdAt,now)}</span></td>
-        <td data-label="Actions"><div class="td-actions" ${bindAction('click',(event)=>event.stopPropagation())}><button class="btn btn-xs btn-primary" ${bindAction('click',()=>reviewApproval(u.id))}>Review</button></div></td>
+        <td data-label="Actions"><div class="td-actions"><button class="btn btn-xs btn-primary" ${bindAction('click',()=>reviewApproval(u.id))}>Review</button></div></td>
       </tr>`;
     }).join('')
   }</tbody></table></div>${pagerHtml(page,renderApprovalTable)}`;
@@ -191,14 +191,14 @@ function autoVerifiedSectionHtml(){
     ?'New patients are verified automatically when they confirm their email. Check each one below: confirm it, or suspend the account if the ID or selfie is wrong.'
     :'Automatic verification is off: new registrations wait under <strong>Waiting for review</strong>. Accounts verified automatically before are still listed here.'} Accounts stay here for 30 days.</p>`;
   if(!rows.length)return intro+'<div class="card"><div class="empty-state"><i class="bi bi-person-check" aria-hidden="true" style="font-size:1.6rem"></i><p>No accounts were verified automatically in the last 30 days.</p></div></div>';
-  return intro+`<div class="card"><div class="table-wrap"><table class="approval-table"><thead><tr><th scope="col">Patient</th><th scope="col">Type</th><th scope="col">ID No.</th><th scope="col">ID scan</th><th scope="col">Verified</th><th scope="col">Check</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows.map(u=>`<tr class="approval-row" ${bindAction('click',()=>reviewAutoVerified(u.id))}>
+  return intro+`<div class="card"><div class="table-wrap"><table class="approval-table"><thead><tr><th scope="col">Patient</th><th scope="col">Type</th><th scope="col">ID No.</th><th scope="col">ID scan</th><th scope="col">Verified</th><th scope="col">Check</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows.map(u=>`<tr class="approval-row">
       <td data-label="Patient"><div class="approval-applicant"><span class="approval-applicant-avatar">${applicantInitials(u)}</span><div><strong>${escapeHtml(u.lname)}, ${escapeHtml(u.fname)}</strong><small>${escapeHtml(u.email||'')}</small></div></div></td>
       <td data-label="Type">${priorityBadge(u.personType||'Patient')}</td>
       <td data-label="ID No."><strong>${escapeHtml(u.idNo||'—')}</strong></td>
       <td data-label="ID scan"><div class="approval-flags">${idScanChips(u.idScan)}</div></td>
       <td data-label="Verified">${u.autoVerifiedAt?escapeHtml(fmtDateTime(u.autoVerifiedAt)):'—'}</td>
       <td data-label="Check">${u.status==='Suspended'?'<span class="badge badge-danger">Suspended</span>':u.autoVerifyReviewedAt?'<span class="badge badge-success">Confirmed</span>':'<span class="badge badge-warning">To check</span>'}</td>
-      <td data-label="Actions"><div class="td-actions" ${bindAction('click',(event)=>event.stopPropagation())}><button class="btn btn-xs ${u.autoVerifyReviewedAt?'':'btn-primary'}" ${bindAction('click',()=>reviewAutoVerified(u.id))}>${u.autoVerifyReviewedAt?'View':'Check'}</button></div></td>
+      <td data-label="Actions"><div class="td-actions"><button class="btn btn-xs ${u.autoVerifyReviewedAt?'':'btn-primary'}" ${bindAction('click',()=>reviewAutoVerified(u.id))}>${u.autoVerifyReviewedAt?'View':'Check'}</button></div></td>
     </tr>`).join('')}</tbody></table></div></div>`;
 }
 export async function setAutoVerify(enabled,element){
@@ -335,7 +335,7 @@ export function reviewApproval(id){
           ${(()=>{
             // Only what the registration actually captured: online sign-up asks for none of these,
             // clinic-assisted registration may. Empty fields are not shown as if they were missing.
-            const health=[['Address',u.address,true],['Emergency contact',u.emergencyName],['Emergency number',u.emergencyContact],
+            const health=[['Address',u.address,true],['Emergency contact',u.emergencyName],['Emergency number',u.emergencyContact],['Emergency address',u.emergencyAddress,true],
               ['Blood type',u.bloodType&&u.bloodType!=='Unknown'?u.bloodType:'']]
               .filter(([,value])=>String(value||'').trim());
             return health.length?`<section class="approval-review-section">

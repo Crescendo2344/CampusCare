@@ -64,12 +64,12 @@ export function renderMyPatientsTable(){
   el.innerHTML=`<div class="table-wrap"><table class="patient-records-table"><thead><tr><th>Patient</th><th>College / Dept.</th><th>Type</th><th>Blood</th><th>Last visit</th><th>Next visit</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${
     page.rows.map(({p,last,next})=>{
       const allergy=patientData.hasAllergyAlert(p.allergies);
-      return `<tr style="cursor:pointer" ${bindAction('click',()=>viewPatient(p.id))} title="Open patient record">
+      return `<tr>
       <td><div class="pt-identity">${patientAvatarHtml(p,34)}<div><strong>${escapeHtml(p.lname)}, ${escapeHtml(p.fname)}</strong>${allergy?' <span class="badge badge-danger pt-allergy-flag" title="Allergies: '+escapeHtml(p.allergies)+'">Allergy</span>':''}<div class="text-muted">P-${patientDisplayId(p)} · ${escapeHtml(p.idNo||'No ID no.')}</div></div></div></td>
       <td>${collegeBadge(p.college)}</td><td>${priorityBadge(p.personType)}</td><td>${escapeHtml(p.blood||'—')}</td>
       <td>${last?fmtDate(last):'<span class="text-muted">None yet</span>'}</td>
       <td>${next?fmtDate(next):'<span class="text-muted">—</span>'}</td>
-      <td><div class="td-actions" ${bindAction('click',event=>event.stopPropagation())}>
+      <td><div class="td-actions">
         <button class="btn btn-xs" ${bindAction('click',()=>viewPatient(p.id))}>View</button>
         <button class="btn btn-xs btn-primary" ${bindAction('click',()=>openAddTreatmentModalPt(p.id))}>Add treatment</button>
       </div></td>

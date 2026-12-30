@@ -221,7 +221,8 @@ export async function syncRealActivityLogs(){
 
 // The log reads as a timeline: who did what to which record, grouped by day, with details one click away.
 const AUDIT_PAGES={appointments:'appointments',patients:'patients',treatments:'treatments',dental_records:'treatments',inventory_items:'inventory',inventory_transactions:'inventory',users:'users',workflow_requests:'users',doctor_leaves:'users',issue_reports:'feedback-issues',system_settings:'settings',audit_logs:'activity-log'};
-const AUDIT_PAGE_SIZE=10;
+const AUDIT_PAGE_SIZE=5,AUDIT_MAX_PAGE_SIZE=10;
+let auditResizeBound=false;
 const AUDIT_PERIODS=[['today','Today'],['24h','Last 24 hours'],['7','Last 7 days'],['30','Last 30 days'],['90','Last 90 days'],['','All time'],['custom','Custom range']];
 function auditUi(){
   const ui=appState.activityLog??={};
@@ -295,7 +296,7 @@ export async function renderActivityLog(){
         </div>
       </div>
       <div id="audit-record-filter"></div>
-      <p class="patient-filter-summary" id="audit-summary" role="status" aria-live="polite"></p>
+      <p class="sr-only" id="audit-summary" role="status" aria-live="polite"></p>
       <div id="audit-table"></div>
     </div>`;
   renderActivityLogTable();
@@ -331,15 +332,16 @@ function renderAuditChips(){
   host.innerHTML=chip('','All','',base.length)+AUDIT_CATEGORIES.map(([id,label,icon])=>chip(id,label,icon,counts.get(id)||0)).join('');
 }
 
-export function renderActivityLogTable(){
+export function renderActivityLogTable(fitted=false){
   const el=document.getElementById('audit-table');if(!el)return;
   const ui=auditUi();
   renderAuditChips();
   const recordHost=document.getElementById('audit-record-filter');
-  if(recordHost)recordHost.innerHTML=ui.record?`<div class="audit-filter-pill"><i class="bi bi-funnel" aria-hidden="true"></i> Only ${escapeHtml(recordName(ui.record.type))} #${escapeHtml(String(ui.record.id))}<button type="button" aria-label="Remove record filter" ${bindAction('click',()=>{ui.record=null;renderActivityLogTable();})}>✕</button></div>`:'';
-  const all=filteredActivity(),pages=Math.max(1,Math.ceil(all.length/AUDIT_PAGE_SIZE));
+  if(recordHost)recordHost.innerHTML=ui.record?`<div class="audit-filter-pill"><i class="bi bi-funnel" aria-hidden="true"></i> Only ${escapeHtml(recordName(ui.record.type))} #${escapeHtml(String(ui.record.id))}<button type="button" aria-label="Remove record filter" ${bindAction('click',()=>{ui.record=null;renderActivityLogTable();})}><i class="bi bi-x-lg" aria-hidden="true"></i></button></div>`:'';
+  const size=window.innerWidth>=1100?ui.pageSize||AUDIT_PAGE_SIZE:AUDIT_PAGE_SIZE;
+  const all=filteredActivity(),pages=Math.max(1,Math.ceil(all.length/size));
   ui.page=Math.min(Math.max(1,ui.page),pages);
-  const first=(ui.page-1)*AUDIT_PAGE_SIZE,rows=all.slice(first,first+AUDIT_PAGE_SIZE);
+  const first=(ui.page-1)*size,rows=all.slice(first,first+size);
   const summary=document.getElementById('audit-summary');
   if(summary)summary.textContent=`${all.length} event${all.length===1?'':'s'}`;
   if(!rows.length){el.innerHTML=`<div class="empty-state"><i class="bi bi-journal-x" aria-hidden="true" style="font-size:1.6rem"></i><p>No activity matches these filters${ui.period==='24h'?' in the last 24 hours':''}.</p></div>`;return;}
@@ -348,19 +350,37 @@ export function renderActivityLogTable(){
     <tbody>${rows.map(x=>{
       const [cat,catLabel,icon]=categoryMeta(auditCategory(x.action,x.targetType));
       const ago=relativeTime(x.timestamp);
-      return `<tr class="audit-row" tabindex="0" ${bindAction('click',()=>openAuditEntry(x.id))} ${bindAction('keydown',event=>{if(event.key==='Enter'){event.preventDefault();openAuditEntry(x.id);}})}>
-        <td data-label="When"><time datetime="${escapeHtml(x.timestamp)}" title="${escapeHtml(new Date(x.timestamp).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Manila'}))}">${escapeHtml(auditDayLabel(x.timestamp)==='Today'?auditTime(x.timestamp):`${auditDayLabel(x.timestamp)}, ${auditTime(x.timestamp)}`)}</time>${ago?`<span class="text-muted">${escapeHtml(ago)}</span>`:''}</td>
+      return `<tr class="audit-row">
+        <td data-label="When"><time datetime="${escapeHtml(x.timestamp)}" title="${escapeHtml(new Date(x.timestamp).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Manila'}))}">${escapeHtml(auditTime(x.timestamp))}</time><span class="text-muted">${escapeHtml([auditDayLabel(x.timestamp)==='Today'?'':new Date(x.timestamp).toLocaleDateString('en-PH',{month:'short',day:'numeric',year:new Date(x.timestamp).getFullYear()===new Date().getFullYear()?undefined:'numeric',timeZone:'Asia/Manila'}),ago].filter(Boolean).join(' · '))}</span></td>
         <td data-label="Person"><strong>${escapeHtml(x.userName)}</strong><span class="text-muted">${escapeHtml(x.role||'')}</span></td>
         <td data-label="What happened">${escapeHtml(auditSentence(x))}</td>
         <td data-label="Category"><span class="audit-cat ${cat}"><i class="bi ${icon}" aria-hidden="true"></i>${escapeHtml(catLabel)}</span></td>
         <td data-label="Device">${escapeHtml(auditDevice(x)||'—')}</td>
-        <td class="audit-go-cell"><i class="bi bi-chevron-right" aria-hidden="true"></i></td>
+        <td class="audit-go-cell"><button type="button" class="btn btn-xs" ${bindAction('click',()=>openAuditEntry(x.id))}>View <i class="bi bi-chevron-right" aria-hidden="true"></i></button></td>
       </tr>`;}).join('')}</tbody>
   </table></div>
   <div class="pt-pager"><span>Showing ${first+1}–${first+rows.length} of ${all.length}</span>${pages>1?`<div>
     <button class="btn btn-xs" ${ui.page===1?'disabled':''} ${bindAction('click',()=>{ui.page--;renderActivityLogTable();})}>‹ Previous</button>
     <span class="audit-page">Page ${ui.page} of ${pages}</span>
     <button class="btn btn-xs" ${ui.page===pages?'disabled':''} ${bindAction('click',()=>{ui.page++;renderActivityLogTable();})}>Next ›</button></div>`:''}</div>`;
+  fitAuditRows(el,size,fitted);
+  if(!auditResizeBound){auditResizeBound=true;window.addEventListener('resize',()=>renderActivityLogTable());}
+}
+
+// Desktop: as many rows (up to 10) as the screen holds at their normal height.
+function fitAuditRows(el,size,fitted){
+  const page=document.getElementById('app-content');
+  if(window.innerWidth<1100||!page)return;
+  const wrap=el.querySelector('.table-wrap'),table=wrap.querySelector('table');
+  const rowHeight=Math.max(...[...table.tBodies[0].rows].map(r=>r.offsetHeight));
+  if(!rowHeight)return;
+  // The content area can grow past the window instead of scrolling, so check both.
+  const overflow=Math.max(0,page.scrollHeight-page.clientHeight,Math.ceil(page.getBoundingClientRect().bottom-window.innerHeight));
+  const free=wrap.clientHeight-table.offsetHeight-overflow;
+  const fit=Math.min(AUDIT_MAX_PAGE_SIZE,Math.max(3,table.tBodies[0].rows.length+Math.floor(free/rowHeight)));
+  if(fit!==size&&!fitted){auditUi().pageSize=fit;renderActivityLogTable(true);return;}
+  // A full page shares the leftover pixels so the pager sits right under the last row.
+  table.classList.toggle('is-full',table.tBodies[0].rows.length===size);
 }
 
 export function openAuditEntry(id){
@@ -378,7 +398,7 @@ export function openAuditEntry(id){
       <dl class="audit-facts">
         <div><dt>When</dt><dd>${escapeHtml(when.toLocaleString('en-PH',{dateStyle:'full',timeStyle:'medium',timeZone:'Asia/Manila'}))}<span>${escapeHtml(when.toISOString())} (UTC)</span></dd></div>
         <div><dt>Who</dt><dd>${escapeHtml(x.userName)}<span>${escapeHtml(x.role||'System')}</span></dd></div>
-        <div><dt>Record</dt><dd>${escapeHtml(recordName(x.targetType))}${x.targetId!=null?` #${escapeHtml(String(x.targetId))}`:''}${page&&page!=='activity-log'?`<button type="button" class="btn btn-xs" ${bindAction('click',()=>{closeAllModals();navTo(page);})}>Open ${escapeHtml(recordName(x.targetType))}s</button>`:''}</dd></div>
+        <div><dt>Record</dt><dd>${escapeHtml(recordName(x.targetType))}${x.targetId!=null?` #${escapeHtml(String(x.targetId))}`:''}${page&&page!=='activity-log'?`<button type="button" class="btn btn-sm btn-info audit-open" ${bindAction('click',()=>{closeAllModals();navTo(page);})}>Open ${escapeHtml(recordName(x.targetType))}s <i class="bi bi-arrow-right" aria-hidden="true"></i></button>`:''}</dd></div>
         <div><dt>Action code</dt><dd><code>${escapeHtml(x.action)}</code></dd></div>
         ${x.ipAddress?`<div><dt>IP address</dt><dd>${escapeHtml(x.ipAddress)}</dd></div>`:''}
         ${x.userAgent?`<div><dt>Device</dt><dd>${escapeHtml(auditDevice(x))}<span>${escapeHtml(x.userAgent)}</span></dd></div>`:''}
@@ -389,7 +409,7 @@ export function openAuditEntry(id){
     </div>
     <div class="modal-footer audit-entry-actions">
       ${x.role!=='System'?`<button class="btn btn-sm" ${bindAction('click',()=>{ui.person=x.userName;ui.category='';ui.record=null;ui.period='';closeAllModals();renderActivityLog();})}><i class="bi bi-person" aria-hidden="true"></i> All activity by ${escapeHtml(x.userName)}</button>`:''}
-      ${x.targetId!=null&&x.targetType?`<button class="btn btn-sm" ${bindAction('click',()=>{ui.record={type:x.targetType,id:x.targetId};ui.person='';ui.category='';ui.period='';closeAllModals();renderActivityLog();})}><i class="bi bi-clock-history" aria-hidden="true"></i> History of this ${escapeHtml(recordName(x.targetType))}</button>`:''}
+      ${x.targetId!=null&&x.targetType?`<button class="btn btn-sm btn-primary" ${bindAction('click',()=>{ui.record={type:x.targetType,id:x.targetId};ui.person='';ui.category='';ui.period='';closeAllModals();renderActivityLog();})}><i class="bi bi-clock-history" aria-hidden="true"></i> History of this ${escapeHtml(recordName(x.targetType))}</button>`:''}
     </div>
   </div>`);
 }

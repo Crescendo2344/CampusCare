@@ -224,7 +224,7 @@ export async function openPrivacyNotice(){
     ['purpose','bi-bullseye','Why we use it',`<p>To identify and verify patients, register clinic accounts, schedule appointments, provide medical and dental care, document treatment, process certificates, send authorized clinic notices, and keep patients safe. It is also used for audit and accountability, operational reports, inventory planning, system security and service improvement.</p>`],
     ['protect','bi-lock','Who can see it and how it is protected',`<p>Access is role-based and limited to what each person needs for their work. CampusCare uses:</p>
       <div class="pn-chips"><span><i class="bi bi-person-check"></i> Authenticated accounts</span><span><i class="bi bi-diagram-3"></i> Row-level access rules</span><span><i class="bi bi-folder-lock"></i> Private file storage</span><span><i class="bi bi-journal-check"></i> Server-side audit logs</span><span><i class="bi bi-hdd-stack"></i> Protected backups</span></div>
-      <p>During registration, your ID photos are sent to Google's Gemini AI service to read the printed details and fill in the form.</p>
+      <p>During registration, your selfie and ID photos are sent to Google's Gemini AI service to confirm that your face and ID are shown, read the printed details and fill in the form.</p>
       <p class="pn-muted">Please avoid sending confidential details through channels outside CampusCare.</p>`],
     ['retention','bi-archive','How long records are kept',`<p>Records are kept as required by CTU clinic, medical-record, safety and legal rules. Withdrawing consent does not automatically erase clinical records when another lawful basis or retention requirement applies.</p>`],
     ['rights','bi-person-badge','Your rights under the Data Privacy Act',`<div class="pn-rights">
@@ -269,7 +269,7 @@ export function dataUrlToRegistrationFile(dataUrl, filename='capture.jpg'){
   return new File([bytes],filename,{type:mime});
 }
 
-const REGISTRATION_SERVER_FIELDS={first_name:'r-fname',last_name:'r-lname',username:'r-user',email:'r-email',password:'r-pass',contact_number:'r-contact',college:'r-college',id_number:'r-idno',birth_date:'r-dob',sex:'r-sex',blood_type:'r-blood',height_cm:'r-height',weight_kg:'r-weight',allergies:'r-allergies',emergency_contact_name:'r-ename',emergency_contact_number:'r-econtact',year_level:'r-year'};
+const REGISTRATION_SERVER_FIELDS={first_name:'r-fname',last_name:'r-lname',username:'r-user',email:'r-email',password:'r-pass',contact_number:'r-contact',college:'r-college',id_number:'r-idno',birth_date:'r-dob',sex:'r-sex',blood_type:'r-blood',emergency_contact_name:'r-ename',emergency_contact_number:'r-econtact',emergency_contact_address:'r-eaddress',year_level:'r-year'};
 
 export async function doRegister() {
   if(!initializeSupabaseClient()){
@@ -293,11 +293,9 @@ export async function doRegister() {
   const dob=document.getElementById('r-dob').value;
   const sex=document.getElementById('r-sex').value;
   const bloodType=document.getElementById('r-blood').value;
-  const heightCm=document.getElementById('r-height').value;
-  const weightKg=document.getElementById('r-weight').value;
-  const allergies=document.getElementById('r-allergies').value.trim();
   const emergencyName=document.getElementById('r-ename').value.trim();
   const emergencyNumber=normalizePhilippineMobile(document.getElementById('r-econtact').value.trim());
+  const emergencyAddress=document.getElementById('r-eaddress').value.trim();
   const idSides=registrationIdSides();
 
   // Show every problem beside its field, like a standard sign-up form, then move to the first one.
@@ -337,12 +335,10 @@ export async function doRegister() {
     sex,
     // Health details are optional here; anything left blank is filled in later.
     ...(bloodType?{blood_type:bloodType}:{}),
-    ...(heightCm?{height_cm:Number(heightCm)}:{}),
-    ...(weightKg?{weight_kg:Number(weightKg)}:{}),
-    ...(allergies?{allergies}:{}),
     emergency_contact_name:emergencyName,
     ...(ptype==='Student'&&document.getElementById('r-year')?.value?{year_level:document.getElementById('r-year').value}:{}),
     emergency_contact_number:emergencyNumber,
+    ...(emergencyAddress?{emergency_contact_address:emergencyAddress}:{}),
     // What the ID scan found (advisory): shown to administrators beside the evidence.
     ...(appState.documentScanner?.scanSummary?{id_scan:{...appState.documentScanner.scanSummary,scanned_at:new Date().toISOString()}}:{}),
     privacy_consent:true,
@@ -383,9 +379,10 @@ export async function doRegister() {
       dob,sex,status:'Pending'
     });
 
-    ['r-fname','r-lname','r-user','r-email','r-pass','r-pass2','r-contact','r-idno','r-dob','r-sex','r-blood','r-height','r-weight','r-allergies','r-ename','r-econtact']
+    ['r-fname','r-lname','r-user','r-email','r-pass','r-pass2','r-contact','r-idno','r-dob','r-sex','r-blood','r-ename','r-econtact','r-eaddress']
       .forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
     const dobLabel=document.getElementById('r-dob-label');if(dobLabel)dobLabel.textContent='Select date';
+    document.querySelectorAll('.scan-filled').forEach(el=>el.classList.remove('scan-filled'));
     resetRegistrationIds();
     resetSelfiePreview();
     resetRegistrationFieldErrors();

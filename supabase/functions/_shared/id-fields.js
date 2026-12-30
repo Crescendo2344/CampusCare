@@ -24,5 +24,7 @@ export function cleanIdFields(raw,{personType='Student',today}={}){
   put('emergency_contact_name',name(raw?.emergency_contact_name));
   const number=text(raw?.emergency_contact_number).replace(/[^\d+]/g,'');
   if(number&&!mobileValidationError(number))put('emergency_contact_number',normalizePhilippineMobile(number));
+  const address=typeof raw?.emergency_contact_address==='string'?raw.emergency_contact_address.replace(/\s+/g,' ').trim().slice(0,300):'';
+  put('emergency_contact_address',address);
   return fields;
 }

@@ -188,12 +188,12 @@ export function renderPatientTable(){
       const session=p.personType==='Student'?[yearLevelLabel(p.yearLevel),p.classSession?`${p.classSession} class`:''].filter(Boolean).join(' · '):'';
       // On narrower screens hidden columns move under the name instead of making the table scroll.
       const folded=`<div class="pt-sub pt-fold-age">${ageSex}</div><div class="pt-sub pt-fold-college">${escapeHtml(p.college||'No college / department')}</div><div class="pt-sub pt-fold-type">${escapeHtml([p.personType,session].filter(Boolean).join(' · '))}</div>`;
-      return `<tr ${p.archived?'style="opacity:.6;cursor:pointer"':'style="cursor:pointer"'} ${bindAction('click',(event,element)=>{viewPatient((p.id))})} title="Click to view patient record">
+      return `<tr ${p.archived?'style="opacity:.6"':''}>
       <td><div class="pt-identity">${patientAvatarHtml(p,34)}<div><strong>${escapeHtml(p.lname)}, ${escapeHtml(p.fname)}</strong>${allergy?' <span class="badge badge-danger pt-allergy-flag" title="Allergies: '+escapeHtml(p.allergies)+'">Allergy</span>':''}${p.archived?' <span class="badge badge-gray">Archived</span>':''}<div class="text-muted">P-${patientDisplayId(p)} · ${escapeHtml(p.idNo||'No ID no.')}</div>${folded}</div></div></td>
       <td class="col-age">${ageSex}</td><td class="col-college">${collegeBadge(p.college)}</td>
       <td class="col-type">${priorityBadge(p.personType)}${session?`<div class="pt-sub">${escapeHtml(session)}</div>`:''}</td>
       <td>${last?fmtDate(last):'<span class="text-muted">No visits</span>'}</td><td class="col-contact">${escapeHtml(p.contact||'—')}</td>
-      <td><div class="td-actions" ${bindAction('click',(event,element)=>{event.stopPropagation()})}>
+      <td><div class="td-actions">
         <button class="btn btn-xs" ${bindAction('click',(event,element)=>{viewPatient((p.id))})}>View</button>
         ${canEdit&&!p.archived?`<button class="btn btn-xs btn-info" ${bindAction('click',(event,element)=>{openPatientModal((p.id))})}>Edit</button>`:''}
         ${appState.auth.currentUser.role==='Staff'&&p.archived?`<button class="btn btn-xs btn-success" title="Archived automatically after five years without a visit" ${bindAction('click',(event,element)=>{restorePatient((p.id))})}>Restore</button>`:''}

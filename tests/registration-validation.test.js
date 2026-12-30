@@ -56,8 +56,8 @@ test('the registration form asks for health details under Personal information a
   const fs=await import('node:fs');
   const html=fs.readFileSync('src/components/landing-and-auth.html','utf8');
   const at=id=>html.indexOf(`id="${id}"`);
-  for(const id of ['r-blood','r-height','r-weight','r-allergies','r-ename','r-econtact'])assert.ok(at(id)>0,id);
-  assert.ok(at('r-sex')<at('r-blood')&&at('r-weight')<html.indexOf('<legend>Account details</legend>'));
-  assert.ok(at('r-contact')<html.indexOf('<legend>Emergency contact')&&html.indexOf('<legend>Emergency contact')<html.indexOf('<legend>School details</legend>'));
+  for(const id of ['r-blood','r-contact','r-ename','r-econtact'])assert.ok(at(id)>0,id);
+  assert.ok(at('r-sex')<at('r-blood')&&at('r-contact')<html.indexOf('<legend>Account details</legend>'));
+  assert.ok(html.indexOf('<legend>Emergency contact')<html.indexOf('<legend>School details</legend>'));
   assert.match(html,/<legend>Emergency contact <span[^>]*>\(optional\)/);
 });

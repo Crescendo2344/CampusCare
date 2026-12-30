@@ -64,9 +64,6 @@
 /* Reports keep filters, exact tables and planning estimates in distinct views. */
 .reports-workspace{max-width:1440px;margin:0 auto;min-width:0}
 .reports-workspace [hidden]{display:none!important}
-.report-page-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.2rem}
-.report-page-heading h2{font-size:1.4rem;margin:0 0 .25rem}
-.report-page-heading p{margin:0;color:var(--ink-muted)}
 .report-control-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.85rem;align-items:start}
 .report-control-grid .form-group{margin:0;min-width:0}
 .report-control-grid input,.report-control-grid select,.report-control-grid .modern-date-btn{width:100%;min-height:42px;box-sizing:border-box}
@@ -77,8 +74,8 @@
 .report-tabs button{font:inherit;color:var(--ink-muted);border:0;border-bottom:3px solid transparent;background:transparent;padding:.85rem 1.1rem;white-space:nowrap;cursor:pointer;display:flex;gap:.5rem;align-items:center}
 .report-tabs button[aria-selected=true]{color:var(--primary-text);border-bottom-color:var(--primary-mid);font-weight:700;background:var(--glass-surface)}
 .report-tabs button:focus-visible,.report-template:focus-visible{outline:2px solid var(--primary-mid);outline-offset:-3px}
-.report-template-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.65rem;margin-bottom:1rem}
-.report-template{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:.75rem;border:1px solid var(--glass-border);border-radius:12px;background:var(--glass-surface);color:var(--ink);padding:1rem;cursor:pointer;font:inherit;font-weight:600}
+.report-template-grid{display:flex;flex-wrap:wrap;gap:.65rem;margin-bottom:1rem}
+.report-template{flex:1 1 calc(25% - .65rem);min-height:4.2rem;display:flex;justify-content:center;align-items:center;text-align:center;border:1px solid var(--glass-border);border-radius:12px;background:var(--glass-surface);color:var(--ink);padding:1rem;cursor:pointer;font:inherit;font-weight:600}
 .report-template:hover{border-color:var(--primary-mid)}
 #rpt-custom-controls{margin-bottom:1rem}
 .report-answer{border-left:3px solid var(--primary-mid);padding:.5rem 1rem;display:flex;flex-direction:column;margin-bottom:1.2rem}
@@ -101,13 +98,12 @@
 .report-stale{border:1px solid var(--primary-mid);border-radius:8px;padding:.75rem;background:var(--glass-surface);font-size:.82rem}
 .report-date-value{font-size:1.1rem!important}
 @media(max-width:640px){
-  .report-page-heading{align-items:flex-start;flex-direction:column}
   .report-control-grid{grid-template-columns:1fr}
   .report-tabs button{padding:.8rem .65rem;font-size:.83rem}
   
   .reports-workspace .card{padding:1rem}
   .report-control-grid input,.report-control-grid select{font-size:16px}
-  .report-template-grid{grid-template-columns:1fr 1fr}
+  .report-template{flex-basis:calc(50% - .65rem)}
   .report-template{font-size:.8rem;padding:.8rem}
 }
 @media print{.report-filter-card,.report-tabs,.report-template-grid,#rpt-custom-controls,#student-report-filters{display:none!important}}
@@ -412,7 +408,6 @@
 .approval-stat.warn strong{color:var(--warning)}
 .approval-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .approval-toolbar input[type=search]{flex:1 1 240px;min-width:0}
-.approval-row{cursor:pointer}
 .approval-table .approval-applicant{align-items:flex-start}
 .approval-flags{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.3rem}
 .approval-flag{font-size:.66rem;font-weight:700;padding:.1rem .45rem;border-radius:999px;border:1px solid;white-space:nowrap}
@@ -465,7 +460,6 @@
 /* Treatments list and certificates. */
 .tr-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .tr-toolbar input[type=search]{flex:1 1 240px;min-width:0}
-.treat-row{cursor:pointer}
 .treat-row.archived{opacity:.65}
 .treat-table .text-muted,.cert-list-table .text-muted{font-size:.72rem;margin-top:.1rem}
 .tr-due{display:inline-block;margin-left:.4rem;font-size:.66rem;font-weight:700;padding:.08rem .45rem;border-radius:999px;border:1px solid}
@@ -598,9 +592,6 @@ div.profile-card-photo{cursor:default;display:flex;align-items:center;justify-co
 .req-attach-view{width:100%}
 .req-attach-view img{width:64px;height:64px}
 .req-attach-badge{display:inline-flex;vertical-align:middle;color:var(--primary);margin-left:.15rem}
-tr.req-row{cursor:pointer}
-tr.req-row:hover td{background:var(--overlay-strong)}
-tr.req-row:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
 .req-reason-cell{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Request review dialog */
@@ -688,9 +679,6 @@ button.dsb-stat:hover{border-color:var(--primary)}
 .dsb-table th:first-child,.dsb-table td:first-child{text-align:left}
 .dsb-table .dsb-today{background:rgba(52,152,219,.08)}
 .dsb-table th.dsb-today{color:var(--primary)}
-tr.dsb-row{cursor:pointer}
-tr.dsb-row:hover td{background:var(--overlay-strong)}
-tr.dsb-row:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
 .dsb-doc{display:flex;align-items:center;gap:.6rem;min-width:190px}
 .dsb-doc>div:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem}
 .dsb-doc span:not(.badge){font-size:.75rem;color:var(--ink-muted)}
@@ -1221,8 +1209,6 @@ button.fi-row.fi-open{padding:.75rem .9rem}
 @media(max-width:700px){.ai-grid{grid-template-columns:1fr}}
 .audit-table td{vertical-align:middle;font-size:.82rem;padding-top:.55rem;padding-bottom:.55rem}
 .audit-table td .text-muted{display:block;font-size:.7rem}
-.audit-row{cursor:pointer}
-.audit-row:hover,.audit-row:focus-visible{background:var(--glass-surface-soft)}
 .audit-cat{display:inline-flex;align-items:center;gap:.3rem;font-size:.72rem;font-weight:600;padding:.12rem .5rem;border-radius:999px;background:var(--overlay);color:var(--ink-muted);white-space:nowrap}
 .audit-cat.security{background:var(--danger-bg);color:var(--danger)}
 .audit-cat.appointments{background:var(--info-bg);color:var(--info)}
@@ -1230,7 +1216,7 @@ button.fi-row.fi-open{padding:.75rem .9rem}
 .audit-cat.inventory{background:var(--warning-bg);color:var(--warning)}
 .audit-cat.accounts{background:var(--primary-light);color:var(--primary)}
 .audit-cat.feedback{background:rgba(140,121,218,.18);color:#8c79da}
-.audit-go-cell{width:24px;color:var(--ink-muted)}
+.audit-go-cell{width:1%}
 .audit-page{font-size:.74rem;color:var(--ink-muted);margin:0 .4rem}
 
 /* Edit user: two steps, sections, changed-field markers, and a review with typed confirmation. */
@@ -1562,7 +1548,7 @@ input.cc-switch:focus-visible{outline:2px solid var(--primary-mid);outline-offse
 /* Phone tables become cards (see src/ui/table-cards.js). */
 td.cc-cell-more{display:none}
 @media (max-width:640px){
-  .data-table-scroll:has(table.cc-cards),.table-wrap:has(table.cc-cards){max-height:none!important;overflow:visible!important;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
+  .table-wrap:has(table.cc-cards){max-height:none!important;overflow:visible!important;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
   table.cc-cards{min-width:0!important;width:100%!important;max-width:100%!important;border:0;background:transparent;border-collapse:separate;border-spacing:0}
   table.cc-cards thead{display:none}
   /* Sortable columns stay available as a row of sort chips above the cards. */
@@ -1626,7 +1612,6 @@ td.cc-cell-more{display:none}
 .pd-item,.he-related-item,.notif-item{transition:background .15s,transform .18s var(--ease-out)}
 .pd-item:hover,.he-related-item:hover,.notif-item:hover{transform:translateX(3px)}
 /* Clickable rows lift a touch. */
-tr[data-action-click]{transition:background .15s}
 .dashboard-attn-item.clickable{transition:transform .18s var(--ease-out),background .15s}
 .dashboard-attn-item.clickable:hover{transform:translateY(-1px)}
 /* The theme switch spins as it flips. */
@@ -2041,4 +2026,163 @@ input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
 .registration-scan-fix{margin-top:.45rem}
 input.scan-mismatch{border-color:var(--warning,#b26b00)!important;box-shadow:0 0 0 3px rgba(178,107,0,.18)!important}
 .registration-scan-note.busy{color:var(--ink-muted)}
-input.scan-filled,select.scan-filled{box-shadow:0 0 0 2px var(--primary);transition:box-shadow .4s}
+input.scan-filled:not(.scan-mismatch),select.scan-filled,.modern-date-btn.scan-filled{background-color:#eef6ff!important;color:#0b1f3a!important;border:2px solid #1d6fa5!important}
+
+/* Tables still scroll, without a visible bar. */
+.table-wrap,.cert-table-wrap,.backup-history-scroll{scrollbar-width:none!important;scrollbar-gutter:auto!important}
+.table-wrap::-webkit-scrollbar,.cert-table-wrap::-webkit-scrollbar,.backup-history-scroll::-webkit-scrollbar{display:none}
+
+/* Desktop tables sit in a box that fits the screen; the 230px leaves room for the header and pager. */
+@media screen and (min-width:769px){
+  .table-wrap{overflow:auto;max-height:max(320px,calc(100dvh - 230px))}
+  .table-wrap thead{position:sticky;top:0;z-index:2}
+  .table-wrap thead th{background:#e4edf7}
+  [data-theme="dark"] .table-wrap thead th{background:#25333f}
+}
+
+/* The page still scrolls, without a visible bar beside the content. */
+html,body{scrollbar-width:none!important;scrollbar-gutter:auto!important}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
+
+/* Users table: centred columns, with each avatar beside the name. */
+.users-table .pt-identity{display:flex;align-items:center;gap:.7rem;text-align:left}
+@media screen and (min-width:769px){
+  .users-table th,.users-table td{text-align:center}
+  .users-table .pt-identity{width:min(100%,22rem);margin:0 auto}
+  .users-table .td-actions{justify-content:center}
+  .card:has(>#user-table){margin-bottom:0}
+  /* Equal row heights let the page size be worked out from the screen height. */
+  .users-table tbody td{height:var(--user-row,3.9rem);padding-block:.15rem}
+  .users-table td .text-muted{white-space:nowrap}
+}
+
+
+/* Reports overview: headings and empty results are centred; charts with data stay left-aligned. */
+#health-intelligence-wrap .section-label,#health-intelligence-wrap .tech-note{text-align:center}
+#health-intelligence-wrap .intel-alert-item:has(>.success){justify-content:center;align-items:center;text-align:center}
+
+/* Survey summary cards: each is as wide as its label needs, so labels stay on one line. */
+@media screen and (min-width:769px){
+  .survey-summary{display:flex;flex-wrap:wrap}
+  .survey-summary .approval-stat{flex:1 1 auto}
+  .survey-summary .approval-stat span{white-space:nowrap}
+}
+
+/* Activity log categories: two even rows of four. */
+.audit-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.audit-chips>.audit-chip{justify-content:center}
+@media screen and (max-width:768px){.audit-chips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Users table columns: nothing breaks mid-phrase; a very long email is shortened instead. */
+@media screen and (min-width:769px){
+  .users-table th,.users-table td{padding-inline:.45rem;white-space:nowrap}
+  .users-table .pt-identity{width:calc(clamp(11rem,19vw,22rem) + 2.7rem);max-width:100%;margin:0}
+  .users-table th:first-child{width:1%}
+  .users-table .pt-identity>div:last-child{min-width:0;max-width:clamp(11rem,19vw,22rem)}
+  .users-table .pt-identity .text-muted{overflow:hidden;text-overflow:ellipsis}
+  .users-table .td-actions{flex-wrap:nowrap;gap:.25rem}
+}
+
+/* No scrollbars or scroll arrows anywhere; wheel, touch and keyboard scrolling still work. */
+@media screen{
+  *{scrollbar-width:none!important}
+  *::-webkit-scrollbar{display:none!important}
+}
+/* Page content ends on the same line as the sidebar's Logout button. */
+@media screen and (min-width:769px){
+  #app-content{padding-bottom:max(.6rem,env(safe-area-inset-bottom))}
+  #app-content>:last-child,#app-content>:last-child>:last-child{margin-bottom:0}
+}
+
+/* Activity log: set column widths so short entries don't leave a wide hole before Category. */
+@media screen and (min-width:1100px){
+  .audit-table{table-layout:fixed;width:100%}
+  .audit-table th:nth-child(1){width:15%}
+  .audit-table th:nth-child(2){width:20%}
+  .audit-table th:nth-child(3){width:21%}
+  .audit-table th:nth-child(4){width:19%}
+  .audit-table th:nth-child(5){width:19%}
+  .audit-table th:nth-child(6){width:6%}
+  .audit-table td{overflow-wrap:anywhere}
+  .audit-table time{white-space:nowrap}
+  .audit-table td[data-label="Device"]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Five entries a page, all shown: nothing scrolls inside the box. */
+  #audit-table .table-wrap{max-height:none!important}
+}
+
+/* Page bars under every table: compact, with the page number level with the buttons. */
+@media screen and (min-width:769px){
+  .card:has(>.pt-pager),.card:has(>*>.pt-pager){padding-bottom:.25rem}
+  .pt-pager{padding-block:.5rem .25rem}
+  .pt-pager .audit-page{align-self:center}
+}
+
+/* Activity log: compact enough that the summary, filters and five entries fit one screen. */
+@media screen and (min-width:769px){
+  .audit-stats{margin-bottom:.5rem}
+  .audit-stats .approval-stat{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.5rem;padding:.4rem .8rem;min-height:0}
+  .audit-stats .approval-stat strong{font-size:1.05rem;margin:0}
+  .audit-card{padding-top:.6rem}
+  .audit-card .card-header{margin-bottom:.45rem;padding-bottom:.4rem}
+  .audit-card .audit-chips{gap:.3rem;margin-bottom:.45rem}
+  .audit-card .audit-chip{padding-block:.15rem}
+  .audit-card .audit-toolbar{margin-bottom:.45rem}
+  .audit-card .audit-toolbar>*{min-height:0;height:2.15rem;padding-block:.2rem}
+  .audit-table th{padding-block:.35rem}
+  .audit-table td{padding-block:.2rem}
+}
+
+/* Activity log: the box reaches the bottom of the screen; a full page of rows shares the height. */
+@media (min-width:1100px){
+  #app-content:has(>.audit-card){display:flex;flex-direction:column}
+  #app-content>.audit-card{flex:1 0 auto;display:flex;flex-direction:column;margin-bottom:0}
+  .audit-card>#audit-table{flex:1 0 auto;display:flex;flex-direction:column}
+  #audit-table>.table-wrap{flex:1 0 auto;display:flex;flex-direction:column}
+  #audit-table>.table-wrap>.audit-table.is-full{flex:1 0 auto}
+}
+
+/* Buttons: one flat style everywhere. Solid for the main action, outlined for the rest, tinted for status actions. */
+.btn{min-height:34px;padding:.4rem .95rem;gap:.4rem;justify-content:center;border-radius:9px;border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);background:var(--overlay-strong);color:var(--ink);font-weight:600;line-height:1.2;box-shadow:0 1px 2px rgba(10,30,50,.07);backdrop-filter:none}
+.btn-sm{min-height:31px;padding:.3rem .75rem}
+.btn-xs{min-height:28px;padding:.2rem .65rem;font-size:.72rem;border-radius:8px}
+.btn:hover{transform:none;background:color-mix(in srgb,var(--primary) 10%,var(--overlay-strong));border-color:color-mix(in srgb,var(--primary) 55%,transparent);color:var(--primary-text);box-shadow:0 2px 6px rgba(10,30,50,.1)}
+.btn:hover svg{transform:none}
+.btn:focus-visible{outline:2px solid var(--primary-mid);outline-offset:2px}
+.btn-primary,.btn-primary:hover{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn-primary:hover{background:var(--primary-dark);border-color:var(--primary-dark);box-shadow:0 3px 10px rgba(10,126,168,.3)}
+[data-theme="dark"] .btn-primary{background:var(--primary);color:var(--on-primary)}
+[data-theme="dark"] .btn-primary:hover{background:var(--primary-mid);color:var(--on-primary)}
+.btn-success{background:var(--success-bg);border-color:var(--success-border);color:var(--success)}
+.btn-danger{background:var(--danger-bg);border-color:var(--danger-border);color:var(--danger)}
+.btn-warning{background:var(--warning-bg);border-color:var(--warning-border);color:var(--warning)}
+.btn-info{background:var(--info-bg);border-color:var(--info-border);color:var(--info)}
+.btn-purple{background:var(--purple-bg);border-color:var(--purple-border);color:var(--purple)}
+.btn-success:hover{filter:none;background:var(--success-bg);border-color:var(--success);color:var(--success)}
+.btn-danger:hover{filter:none;background:var(--danger-bg);border-color:var(--danger);color:var(--danger)}
+.btn-warning:hover{filter:none;background:var(--warning-bg);border-color:var(--warning);color:var(--warning)}
+.btn-info:hover{filter:none;background:var(--info-bg);border-color:var(--info);color:var(--info)}
+.btn-purple:hover{filter:none;background:var(--purple-bg);border-color:var(--purple);color:var(--purple)}
+.btn:disabled,.btn:disabled:hover{opacity:.45;background:transparent;color:var(--ink-muted);border-color:var(--line);box-shadow:none}
+.btn-primary:disabled,.btn-primary:disabled:hover{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.close-btn{width:32px;height:32px;border-radius:9px;border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);background:var(--overlay-strong)}
+.close-btn:hover{transform:none;background:var(--danger-bg);border-color:var(--danger-border);color:var(--danger)}
+
+/* Activity entry popup: the main action is solid and sits on the right. */
+.audit-entry-actions{justify-content:flex-end;flex-wrap:wrap;gap:.6rem}
+.audit-entry-actions .btn{min-height:40px;padding-inline:1.15rem;border-radius:999px;font-size:.8rem}
+.audit-open{display:flex;width:max-content;margin-top:.45rem;border-radius:999px}
+
+/* Activity log: no sideways scroll; View, record filter and pager share one pill style. */
+#audit-table .table-wrap{overflow-x:hidden}
+@media (min-width:1100px){
+  .audit-table{min-width:0}
+  .audit-table th:nth-child(5){width:auto}
+  .audit-table th:nth-child(6){width:6.5rem}
+  .audit-table td.audit-go-cell{text-align:right;padding-inline:.25rem .75rem;overflow:visible}
+}
+.audit-go-cell .btn{border-radius:999px;gap:.25rem;padding-inline:.8rem;background:var(--info-bg);border-color:var(--info-border);color:var(--info);box-shadow:none}
+.audit-go-cell .btn:hover{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.audit-card .pt-pager .btn{border-radius:999px;min-width:5.75rem}
+.audit-filter-pill{gap:.5rem;padding:.2rem .2rem .2rem .8rem;font-weight:600;color:var(--info)}
+.audit-filter-pill button{display:inline-grid;place-items:center;width:24px;height:24px;padding:0;border-radius:50%;background:var(--overlay-strong);font-size:.65rem}
+.audit-filter-pill button:hover{background:var(--danger-bg);color:var(--danger)}

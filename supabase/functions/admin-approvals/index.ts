@@ -57,6 +57,7 @@ Deno.serve(async(req)=>{
         address:patient?.address||null,
         emergency_contact_name:patient?.emergency_contact_name||null,
         emergency_contact_number:patient?.emergency_contact_number||null,
+        emergency_contact_address:patient?.emergency_contact_address||null,
         verification_document_type:authMeta?.verification_document_type||(
           r.person_type==="Student"?"Student ID":"Employee ID"
         ),
@@ -72,7 +73,7 @@ Deno.serve(async(req)=>{
         verification_back_signed_url:await signed("campuscare-verification",r.id_back_file_url)
       };
     };
-    const REVIEW_COLUMNS="user_id,auth_user_id,first_name,last_name,username,email,contact_number,person_type,college,id_number,status,verified,profile_image_url,id_file_url,id_back_file_url,verification_selfie_url,created_at,auto_verified_at,auto_verify_reviewed_at,patients(patient_id,birth_date,sex,blood_type,address,emergency_contact_name,emergency_contact_number)";
+    const REVIEW_COLUMNS="user_id,auth_user_id,first_name,last_name,username,email,contact_number,person_type,college,id_number,status,verified,profile_image_url,id_file_url,id_back_file_url,verification_selfie_url,created_at,auto_verified_at,auto_verify_reviewed_at,patients(patient_id,birth_date,sex,blood_type,address,emergency_contact_name,emergency_contact_number,emergency_contact_address)";
 
     if(req.method==="GET"){
       // ?view=auto lists accounts verified automatically in the last 30 days, not yet confirmed by an

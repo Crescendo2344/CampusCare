@@ -388,11 +388,7 @@
             </select>
             <p class="registration-field-error" id="r-blood-error" aria-live="polite" hidden></p>
           </div>
-          <div class="form-group"><label for="r-allergies">Allergies</label><input id="r-allergies" type="text" maxlength="300" placeholder="e.g. Penicillin, peanuts, or None" data-action-blur="registration-field-blur" aria-describedby="r-allergies-help r-allergies-error"><p class="form-note field-hint" id="r-allergies-help">Include medicine, food and other allergies. Type None if you have none.</p><p class="registration-field-error" id="r-allergies-error" aria-live="polite" hidden></p></div>
-        </div>
-        <div class="form-row">
-          <div class="form-group"><label for="r-height">Height (cm)</label><input id="r-height" type="number" inputmode="decimal" min="50" max="250" step="0.1" placeholder="e.g. 160" data-action-blur="registration-field-blur" aria-describedby="r-height-error"><p class="registration-field-error" id="r-height-error" aria-live="polite" hidden></p></div>
-          <div class="form-group"><label for="r-weight">Weight (kg)</label><input id="r-weight" type="number" inputmode="decimal" min="20" max="300" step="0.1" placeholder="e.g. 55" data-action-blur="registration-field-blur" aria-describedby="r-weight-error"><p class="registration-field-error" id="r-weight-error" aria-live="polite" hidden></p></div>
+          <div class="form-group"><label for="r-contact">Contact No. <span class="required">*</span></label><input id="r-contact" type="tel" inputmode="tel" maxlength="13" autocomplete="tel" placeholder="09XXXXXXXXX" data-action-input="shell-25" data-action-blur="registration-contact-blur" aria-describedby="r-contact-help r-contact-error"><p class="form-note field-hint" id="r-contact-help">Use 11 digits starting with 09, e.g. 09171234567.</p><p class="registration-field-error" id="r-contact-error" aria-live="polite" hidden></p></div>
         </div>
       </fieldset>
 
@@ -415,7 +411,6 @@
           <div class="password-check" data-check="number"><span class="pw-check-icon"></span><span>One number</span></div>
           <div class="password-check" data-check="special"><span class="pw-check-icon"></span><span>Special character <span class="text-muted">(recommended)</span></span></div>
         </div>
-        <div class="form-group"><label for="r-contact">Contact No. <span class="text-muted registration-optional">(optional)</span></label><input id="r-contact" type="tel" inputmode="tel" maxlength="13" autocomplete="tel" placeholder="09XXXXXXXXX" data-action-input="shell-25" data-action-blur="registration-contact-blur" aria-describedby="r-contact-help r-contact-error"><p class="form-note field-hint" id="r-contact-help">Use 11 digits starting with 09, e.g. 09171234567.</p><p class="registration-field-error" id="r-contact-error" aria-live="polite" hidden></p></div>
       </fieldset>
 
       <fieldset class="registration-group">
@@ -424,6 +419,7 @@
           <div class="form-group"><label for="r-ename">Name</label><input id="r-ename" type="text" maxlength="100" autocomplete="off" placeholder="e.g. Maria Dela Cruz" data-action-blur="registration-field-blur" aria-describedby="r-ename-error"><p class="registration-field-error" id="r-ename-error" aria-live="polite" hidden></p></div>
           <div class="form-group"><label for="r-econtact">Contact No.</label><input id="r-econtact" type="tel" inputmode="tel" maxlength="13" autocomplete="off" placeholder="09XXXXXXXXX" data-action-blur="registration-field-blur" aria-describedby="r-econtact-error"><p class="registration-field-error" id="r-econtact-error" aria-live="polite" hidden></p></div>
         </div>
+        <div class="form-group"><label for="r-eaddress">Address</label><input id="r-eaddress" type="text" maxlength="300" autocomplete="off" placeholder="House no., street, barangay, city" aria-describedby="r-eaddress-error"><p class="registration-field-error" id="r-eaddress-error" aria-live="polite" hidden></p></div>
       </fieldset>
 
       <fieldset class="registration-group">
@@ -443,49 +439,28 @@
             <p class="registration-field-error" id="r-college-error" aria-live="polite" hidden></p>
           </div>
           <div class="form-group" id="r-year-group">
-            <label for="r-year">Year Level <span class="text-muted registration-optional">(optional)</span></label>
+            <label for="r-year">Year Level <span class="required">*</span></label>
             <select id="r-year" data-action-change="registration-field-blur" aria-describedby="r-year-error"><option value="">Select year</option><option value="1">1st Year</option><option value="2">2nd Year</option><option value="3">3rd Year</option><option value="4">4th Year</option></select>
             <p class="registration-field-error" id="r-year-error" aria-live="polite" hidden></p>
           </div>
-        </div>
-        <div class="form-group">
-          <label for="r-idno" id="r-idno-label">Student ID No. <span class="required">*</span></label>
-          <input id="r-idno" type="text" inputmode="numeric" maxlength="7" placeholder="e.g. 1350098" data-action-input="shell-27" data-action-blur="registration-field-blur" aria-describedby="r-idno-note r-idno-error">
-          <p class="form-note field-hint" id="r-idno-note">Student ID must contain exactly 7 digits.</p>
-          <p class="registration-field-error" id="r-idno-error" aria-live="polite" hidden></p>
+          <div class="form-group">
+            <label for="r-idno" id="r-idno-label">Student ID No. <span class="required">*</span></label>
+            <input id="r-idno" type="text" inputmode="numeric" maxlength="7" placeholder="e.g. 1350098" data-action-input="shell-27" data-action-blur="registration-field-blur" aria-describedby="r-idno-note r-idno-error">
+            <p class="form-note field-hint" id="r-idno-note">Student ID must contain exactly 7 digits.</p>
+            <p class="registration-field-error" id="r-idno-error" aria-live="polite" hidden></p>
+          </div>
         </div>
       </fieldset>
 
       <fieldset class="registration-group">
         <legend>Identity verification</legend>
-        <p class="form-note registration-group-note">Clinic staff compare your selfie with both sides of your ID. These photos stay private and are not used as your profile picture. Each ID photo is also sent to Google's Gemini AI to fill in the form; check what it fills.</p>
+        <p class="form-note registration-group-note">Clinic staff compare your selfie with both sides of your ID. These photos stay private and are not used as your profile picture. Your selfie and ID photos are also sent to Google's Gemini AI to check them and fill in the form; check what it fills.</p>
 
-        <!-- Step 1: live selfie while holding the front of the ID. -->
-        <section class="verification-step" id="r-selfie-group" aria-labelledby="r-selfie-title">
-          <div class="verification-step-head">
-            <span class="verification-step-num" aria-hidden="true">1</span>
-            <div class="verification-step-text"><h4 id="r-selfie-title">Selfie holding your ID <span class="required">*</span></h4><p>Live camera photo with the front of your ID beside your face.</p></div>
-            <span class="verification-chip" id="r-selfie-chip" data-state="todo">Required</span>
-          </div>
-          <div class="verification-selfie-body">
-            <div id="r-selfie-preview-wrap" class="verification-selfie-preview">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:26px;height:26px;color:var(--ink-muted)"><path stroke-linecap="round" stroke-linejoin="round" d="M15 8a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 20a7.5 7.5 0 0115 0"/></svg>
-            </div>
-            <ul class="verification-tips">
-              <li>Face fully visible, no mask or sunglasses</li>
-              <li>Front of your ID held beside your face</li>
-              <li>ID text readable, without glare</li>
-            </ul>
-          </div>
-          <button type="button" class="btn btn-sm btn-info verification-action" id="selfie-camera-button" aria-describedby="r-selfie-error" data-action-click="shell-30"><i class="bi bi-camera" aria-hidden="true"></i> Take Verification Selfie</button>
-          <p class="registration-field-error" id="r-selfie-error" aria-live="polite" hidden></p>
-        </section>
-
-        <!-- Step 2: a single panel advances from front to back while retaining both private images. -->
+        <!-- Step 1: a single panel advances from front to back while retaining both private images. -->
         <section class="verification-step registration-id-panel" id="r-id-group" aria-labelledby="r-verification-label">
           <div class="verification-step-head">
-            <span class="verification-step-num" aria-hidden="true">2</span>
-            <div class="verification-step-text"><h4 id="r-verification-label">Student ID — Front and Back <span class="required">*</span></h4><p>Use the same original ID as your selfie. COR and PDF files are not accepted.</p></div>
+            <span class="verification-step-num" aria-hidden="true">1</span>
+            <div class="verification-step-text"><h4 id="r-verification-label">Student ID — Front and Back <span class="required">*</span></h4><p>Use your original ID. COR and PDF files are not accepted.</p></div>
             <span class="verification-chip" id="r-id-chip" data-state="todo">0 of 2</span>
           </div>
           <div class="registration-id-switch" role="group" aria-label="Choose ID side">
@@ -502,6 +477,27 @@
           <input type="file" id="r-id-file" aria-label="Upload front of ID" accept="image/jpeg,image/png,image/webp" class="id-file-input" data-action-change="id-front-upload">
           <input type="file" id="r-id-back-file" aria-label="Upload back of ID" accept="image/jpeg,image/png,image/webp" class="id-file-input" data-action-change="id-back-upload">
           <p class="registration-field-error" id="r-id-error" aria-live="polite" hidden></p>
+        </section>
+
+        <!-- Step 2: live selfie while holding the front of the ID. -->
+        <section class="verification-step" id="r-selfie-group" aria-labelledby="r-selfie-title">
+          <div class="verification-step-head">
+            <span class="verification-step-num" aria-hidden="true">2</span>
+            <div class="verification-step-text"><h4 id="r-selfie-title">Selfie holding your ID <span class="required">*</span></h4><p>Live camera photo with the front of the same ID beside your face.</p></div>
+            <span class="verification-chip" id="r-selfie-chip" data-state="todo">Required</span>
+          </div>
+          <div class="verification-selfie-body">
+            <div id="r-selfie-preview-wrap" class="verification-selfie-preview">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:26px;height:26px;color:var(--ink-muted)"><path stroke-linecap="round" stroke-linejoin="round" d="M15 8a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 20a7.5 7.5 0 0115 0"/></svg>
+            </div>
+            <ul class="verification-tips">
+              <li>Face fully visible, no mask or sunglasses</li>
+              <li>Front of your ID held beside your face</li>
+              <li>ID text readable, without glare</li>
+            </ul>
+          </div>
+          <button type="button" class="btn btn-sm btn-info verification-action" id="selfie-camera-button" aria-describedby="r-selfie-error" data-action-click="shell-30"><i class="bi bi-camera" aria-hidden="true"></i> Take Verification Selfie</button>
+          <p class="registration-field-error" id="r-selfie-error" aria-live="polite" hidden></p>
         </section>
       </fieldset>
 

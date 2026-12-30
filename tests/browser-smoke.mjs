@@ -103,7 +103,7 @@ try{
     else{
       if(!mobile){assert(request.postDataBuffer().toString().includes('fixture-captcha-'),'The CAPTCHA token must reach the API');if(!page.__fixtureLimited){page.__fixtureLimited=true;return route.fulfill({status:429,contentType:'application/json',headers:{'Retry-After':'120'},body:JSON.stringify({error:'Too many registration attempts. Please wait 2 minutes before trying again.',retry_after:120})});}}
       const sent=request.postDataBuffer().toString();
-      for(const part of ['"blood_type":"O+"','"height_cm":168','"weight_kg":61.5','"allergies":"None"','"emergency_contact_name":"Maria Student"','"emergency_contact_number":"09185823461"'])assert(sent.includes(part),`Registration must send ${part}`);
+      for(const part of ['"blood_type":"O+"','"contact_no":"09175823461"','"emergency_contact_name":"Maria Student"','"emergency_contact_number":"09185823461"'])assert(sent.includes(part),`Registration must send ${part}`);
       response={ok:true,email_confirmation_required:false};
     }
    }
@@ -332,9 +332,9 @@ try{
     await page.locator('#r-ptype').selectOption('Student');
     await page.waitForFunction(()=>document.getElementById('r-verification-label').textContent.includes('Student ID — Front and Back'));
     // Populate a valid registration and an OCR name mismatch at the requested 25% boundary.
-    const fields={'r-fname':'Fixture','r-lname':'Student','r-user':'fixture.student','r-email':'fixture@example.test','r-pass':'Clinic-only-Pass1!','r-pass2':'Clinic-only-Pass1!','r-idno':'1234567','r-height':'168','r-weight':'61.5','r-allergies':'None','r-ename':'Maria Student','r-econtact':'09185823461'};
+    const fields={'r-fname':'Fixture','r-lname':'Student','r-user':'fixture.student','r-email':'fixture@example.test','r-pass':'Clinic-only-Pass1!','r-pass2':'Clinic-only-Pass1!','r-idno':'1234567','r-contact':'09175823461','r-ename':'Maria Student','r-econtact':'09185823461'};
     for(const [id,value]of Object.entries(fields))await page.locator('#'+id).fill(value);
-    await page.locator('#r-college').selectOption({index:0});await page.locator('#r-sex').selectOption('Male');await page.locator('#r-blood').selectOption('O+');
+    await page.locator('#r-college').selectOption({index:0});await page.locator('#r-sex').selectOption('Male');await page.locator('#r-blood').selectOption('O+');await page.locator('#r-year').selectOption({index:1});
     await page.evaluate(()=>{
       // The date picker stores its chosen date in a hidden field.
       document.getElementById('r-dob').value='2000-01-01';
@@ -834,7 +834,7 @@ try{
     page.off('request',onRequest);assert.deepEqual(directoryReads,[],'Tab switch must not reload the user directory');
     await page.locator('tr.req-row').first().waitFor();
     assert.equal(await page.locator('tr.req-row .req-attach-badge').count(),1);
-    await page.locator('tr.req-row').first().click();
+    await page.locator('tr.req-row').first().getByRole('button',{name:'View',exact:true}).click();
     await page.locator('.req-review').waitFor();
     assert.match(await page.locator('.req-review').innerText(),/Scheduled minor procedure/);
     if(process.env.CAMPUSCARE_VISUAL_DIR)await page.locator('.req-review').screenshot({path:`${process.env.CAMPUSCARE_VISUAL_DIR}/request-review-${mobile?'mobile':'desktop'}.png`});
@@ -862,7 +862,7 @@ try{
     if(!mobile)assert(await page.locator('.dsb-table').evaluate(t=>t.parentElement.scrollWidth<=t.parentElement.clientWidth+1),'Coverage grid fits without sideways scrolling');
     assert.equal(await page.locator('.dsb-stat').count(),4);
     if(process.env.CAMPUSCARE_VISUAL_DIR)await page.screenshot({path:`${process.env.CAMPUSCARE_VISUAL_DIR}/doctor-schedules-${mobile?'mobile':'desktop'}.png`,fullPage:true});
-    await page.locator('tr.dsb-row').first().click();
+    await page.locator('tr.dsb-row .dsb-edit').first().click();
     await page.locator('.dse-modal').waitFor();
     assert.equal(await page.locator('#dse-max').inputValue(),'9','A daily limit above the available slots is lowered to fit');
     assert(await page.locator('#dse-save').isDisabled(),'Nothing to save until something changes');
@@ -1211,7 +1211,7 @@ try{
     assert.match(await page.locator('#audit-table .pt-pager').innerText(),/Showing 1–3 of 3/);
     await page.locator('.audit-chip',{hasText:'Inventory'}).click();
     assert.equal(await page.locator('.audit-row').count(),1);
-    await page.locator('.audit-row').first().click();
+    await page.locator('.audit-row').first().getByRole('button',{name:'View',exact:true}).click();
     await page.locator('.audit-entry .audit-changes').waitFor();
     assert.match(await page.locator('.audit-changes').innerText(),/Quantity\s+40\s+25/);
     if(process.env.CAMPUSCARE_VISUAL_DIR&&!mobile)await page.screenshot({path:`${process.env.CAMPUSCARE_VISUAL_DIR}/audit-entry.png`});
@@ -1245,11 +1245,11 @@ try{
     }
   }
   if(role==='Staff'&&!mobile){
-    // A clickable table row is reachable with Tab and opens with Enter, like a button.
+    // Rows are not clickable; their View button is reachable and opens with Enter.
     await page.evaluate(()=>window.__fixtureApp.features.navigationRaceProtection.navTo('patients'));
-    const row=page.locator('#app-content tr[data-action-click]').first();
+    assert.equal(await page.locator('#app-content tr[data-action-click]').count(),0);
+    const row=page.locator('#app-content .patient-records-table').getByRole('button',{name:'View',exact:true}).first();
     await row.waitFor();
-    assert.equal(await row.getAttribute('tabindex'),'0');
     await row.focus();await page.keyboard.press('Enter');
     await page.locator('#active-modal .modal').waitFor();
     await page.keyboard.press('Escape');
@@ -1309,12 +1309,10 @@ try{
       assert.match(await card.locator('td[data-label]:not(.cc-cell-title)').first().evaluate(el=>getComputedStyle(el,'::before').content),/"\w/);
       if(process.env.CAMPUSCARE_VISUAL_DIR)await page.locator('#pt-table').screenshot({path:`${process.env.CAMPUSCARE_VISUAL_DIR}/mobile-table-cards-${role}.png`});
     }else{
-      await page.waitForFunction(()=>{const wrap=document.querySelector('#pt-table .data-table-scroll');return wrap&&wrap.scrollHeight>wrap.clientHeight&&wrap.clientHeight<=innerHeight*.63;});
-      const patientScroll=page.locator('#pt-table .data-table-scroll');
-      assert.equal(await patientScroll.getAttribute('tabindex'),'0');
-      assert.equal(await patientScroll.locator('thead').evaluate(el=>getComputedStyle(el).position),'sticky');
-      await patientScroll.evaluate(el=>{el.scrollTop=el.scrollHeight;});
-      assert(await patientScroll.evaluate(el=>el.scrollTop>0));
+      // Tables sit in a box that fits the screen, with a pinned header and no visible scroll bar.
+      const box=page.locator('#pt-table .table-wrap');
+      assert(await box.evaluate(el=>el.clientHeight<=Math.max(320,innerHeight-230)+1&&getComputedStyle(el).scrollbarWidth==='none'));
+      assert.equal(await box.locator('thead').evaluate(el=>getComputedStyle(el).position),'sticky');
     }
     await page.locator('#pt-session').selectOption('Morning');assert.equal(await page.locator('#pt-ptype').inputValue(),'Student');
     assert.equal(await page.locator('#pt-table tbody tr').count(),1);assert.match(await page.locator('#pt-table').innerText(),/Fixture, Morning/);
@@ -1535,7 +1533,7 @@ try{
     assert(await page.locator('#eu-next').isEnabled(),'Changing the clinic enables Review changes');
     await page.evaluate(()=>window.__fixtureApp.features.modals.closeAllModals());
     managedUsers.splice(managedUsers.findIndex(u=>u.user_id===94),1);
-    await pending.locator('td').first().click();await page.getByRole('heading',{name:/^(User Information|Pending Applicant)$/}).first().waitFor();await page.getByRole('heading',{name:'Pending Applicant',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Edit User',exact:true}).count(),0);await page.locator('#active-modal .close-btn').click();
+    await pending.getByRole('button',{name:'View',exact:true}).click();await page.getByRole('heading',{name:/^(User Information|Pending Applicant)$/}).first().waitFor();await page.getByRole('heading',{name:'Pending Applicant',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Edit User',exact:true}).count(),0);await page.locator('#active-modal .close-btn').click();
     const updatesBefore=requests.filter(r=>r.path.endsWith('/admin-users')&&r.body?.action==='update').length;
     await active().getByRole('button',{name:'Edit',exact:true}).click();assert.equal(await page.locator('#eu-status').count(),0);
     await page.locator('#eu-fname').fill('Updated');await page.locator('#eu-contact').fill('+639985274163');
@@ -1567,14 +1565,16 @@ try{
     await page.getByRole('button',{name:'Reactivate and email'}).click();await updated().getByRole('button',{name:'Suspend',exact:true}).waitFor();
     managedUsers.push(...Array.from({length:12},(_,i)=>({...profile,user_id:200+i,auth_user_id:'scroll-'+i,first_name:'Scroll',last_name:String(i),username:'scroll'+i,status:i===0?'Archived':i===1?'Suspended':'Active'})));
     await page.evaluate(()=>window.__fixtureApp.features.userManagement.renderUsers());
-    // Ten accounts per page with a pager; All Status includes archived and suspended accounts.
-    assert.equal(await page.locator('#user-table tbody tr').count(),10);
-    assert.match(await page.locator('#user-table .pt-pager').innerText(),/Showing 1–10 of 15/);
+    // Phones page ten accounts; a desktop page holds what fits the screen. All Status includes archived and suspended accounts.
+    const perPage=await page.locator('#user-table tbody tr').count();
+    if(mobile)assert.equal(perPage,10);
+    else{assert(perPage>=3&&perPage<15);assert.equal(await page.locator('#user-table .table-wrap').evaluate(el=>el.scrollHeight-el.clientHeight),0,'The users table does not scroll');}
+    assert.match(await page.locator('#user-table .pt-pager').innerText(),new RegExp(`Showing 1–${perPage} of 15`));
     await page.locator('#user-table').getByRole('button',{name:/Next/}).click();
-    assert.equal(await page.locator('#user-table tbody tr').count(),5);
+    assert.equal(await page.locator('#user-table tbody tr').count(),Math.min(perPage,15-perPage));
     await page.locator('#usr-status').selectOption('Archived');assert.equal(await page.locator('#user-table tbody tr').count(),1);
     await page.locator('#usr-status').selectOption('Suspended');assert.equal(await page.locator('#user-table tbody tr').count(),1);
-    await page.locator('#usr-status').selectOption('');assert.equal(await page.locator('#user-table tbody tr').count(),10,'Changing a filter returns to page 1');
+    await page.locator('#usr-status').selectOption('');assert.equal(await page.locator('#user-table tbody tr').count(),perPage,'Changing a filter returns to page 1');
 
   }
   // Brand navigation works from every role; Patient history returns to the actual previous page.
@@ -1721,7 +1721,7 @@ try{
     // Day-off requests carry an optional supporting file to the workflow API.
     await page.evaluate(()=>window.__fixtureApp.features.navigationRaceProtection.navTo('schedule'));
     await page.locator('#leave-attach-file').waitFor({state:'attached'});
-    await page.locator('.req-row').first().click();
+    await page.locator('.req-row').first().getByRole('button',{name:'View',exact:true}).click();
     await page.locator('.req-review').waitFor();
     assert.match(await page.locator('.req-review').innerText(),/medical-certificate\.png/);
     assert.equal(await page.locator('.req-review').getByRole('button',{name:'Approve',exact:true}).count(),0,'Requesters only view their request');

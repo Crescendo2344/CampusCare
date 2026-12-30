@@ -220,3 +220,9 @@ ol.selfie-prep-grid{list-style:none;padding:0}
 .pending-steps li:not(.done):not(.current) strong{color:var(--ink-muted)}
 .pending-steps small{display:block;font-size:.76rem;color:var(--ink-muted);line-height:1.45;margin-top:.1rem}
 .auth-inline-link{border:0;background:none;padding:0;color:var(--primary);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+/* Registration keeps two columns on phones. */
+#reg-section .form-row{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+#reg-section .form-row .form-group{min-width:0}
+@media(max-width:480px){
+  #reg-section .form-row .form-group input,#reg-section .form-row .form-group select,#reg-section .form-row .modern-date-btn{width:100%;min-width:0;padding-inline:.6rem}
+}

@@ -119,7 +119,7 @@ export async function renderFitnessAssessments({refresh=true}={}){
       <tbody>${page.rows.map(x=>{
         const p=getPatientById(x.patientId),d=getUserById(x.doctorId);
         const canAssess=role==='Doctor'&&(!x.doctorId||x.doctorId===appState.auth.currentUser.id)&&x.status!=='Cancelled';
-        return `<tr class="treat-row" ${bindAction('click',()=>viewFitnessAssessment(x.id))}>
+        return `<tr class="treat-row">
           <td data-label="Requested"><strong>${x.requestedDate?fmtDate(String(x.requestedDate).slice(0,10)):'—'}</strong><div class="text-muted">#${fitnessDisplayId(x)}</div></td>
           <td data-label="Patient">${p?`<strong>${escapeHtml(p.lname+', '+p.fname)}</strong><div class="text-muted">${escapeHtml(p.idNo||'')}${p.college?' · '+escapeHtml(p.college):''}</div>`:'Unknown'}</td>
           <td data-label="Sport / Event">${escapeHtml(x.sport||'—')}</td>
@@ -127,7 +127,7 @@ export async function renderFitnessAssessments({refresh=true}={}){
           <td data-label="Status">${fitnessStatusBadge(x.status)}</td>
           <td data-label="Decision">${x.decision?fitnessDecisionBadge(x.decision):'<span class="text-muted">—</span>'}</td>
           <td data-label="Clearance">${clearance(x)}</td>
-          <td data-label="Actions"><div class="td-actions" ${bindAction('click',(event)=>event.stopPropagation())}>
+          <td data-label="Actions"><div class="td-actions">
             ${canAssess?`<button class="btn btn-xs btn-primary" ${bindAction('click',()=>openFitnessAssessmentModal(x.id))}>${x.decision?'Edit':'Assess'}</button>`:`<button class="btn btn-xs" ${bindAction('click',()=>viewFitnessAssessment(x.id))}>View</button>`}
             ${role==='Patient'&&x.status==='Requested'?`<button class="btn btn-xs btn-danger" ${bindAction('click',()=>cancelFitnessRequest(x.id))}>Cancel</button>`:''}
           </div></td>

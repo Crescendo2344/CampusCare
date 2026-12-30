@@ -3,12 +3,12 @@ import {requestCamera,cameraStartupMessage} from '../verification/camera-startup
 import {state as appState} from '../app/state.js';
 import {toast} from './theme.js';
 import {closeLayeredModal,openLayeredModal} from './modals.js';
-import {resizeImageDataUrl,setRegistrationFieldError,setVerificationChip} from './inputValidation.js';
+import {resetSelfiePreview,resizeImageDataUrl,setRegistrationFieldError,setVerificationChip} from './inputValidation.js';
 import {dataUrlToProfileFile,uploadCurrentUserProfilePhoto} from './nameChangeRequests.js';
 import {renderMyAccount} from './accountSettings.js';
 import {syncAdminDirectoryFromSupabase} from './patientService.js';
 import {openPatientModal} from './patientForm.js';
-import {analyzeIdImage} from './documentScanner.js';
+import {analyzeIdImage,checkSelfie} from './documentScanner.js';
 import {bindAction} from '../dependencies.js';
 import {cameraFocus} from '../verification/camera-focus.js';
 import {startIdGuidance} from '../verification/id-controller.js';
@@ -57,6 +57,7 @@ export async function openCamera(target){
 }
 
 let cameraRequest=0;
+let selfieRequest=0;
 // Which way the camera faces for each kind of capture; "Switch camera" flips it for that capture.
 const FRONT_TARGETS=['selfie','account','assisted-profile'];
 async function startCamera(target,front=FRONT_TARGETS.includes(target)){
@@ -151,8 +152,24 @@ export function captureCameraPhoto(target,manual=false){
       else toast('Back saved. Both ID sides are ready for clinic review.','success');
     }
   }else if(target==='selfie'){
-    resizeImageDataUrl(dataUrl,1600,0.9).then(resized=>{
-      const scope=appState.camera.verificationScope||'r';
+    resizeImageDataUrl(dataUrl,1600,0.9).then(async resized=>{
+      const scope=appState.camera.verificationScope||'r',request=++selfieRequest;
+      // Clinic-assisted registration is checked by the staff member who is present.
+      let check=null;
+      if(scope==='r'){
+        verificationState(scope).selfie=null;
+        setVerificationChip(`${scope}-selfie-chip`,'partial','Checking…');
+        toast('Checking your photo for your face and ID…','info');
+        check=await checkSelfie(resized);
+        if(request!==selfieRequest)return;
+        if(check?.missing.length){
+          const message=`We could not see ${check.missing.join(' and ')} in that photo. Retake it with the front of your ID beside your face.`;
+          resetSelfiePreview(scope);
+          setRegistrationFieldError(`${scope}-selfie`,message);
+          toast(message,'error');
+          return;
+        }
+      }
       verificationState(scope).selfie=resized;
       const wrap=document.getElementById(`${scope}-selfie-preview-wrap`);
       if(wrap)wrap.innerHTML=`<img src="${resized}" alt="Verification selfie" style="width:100%;height:100%;object-fit:contain">`;
@@ -160,7 +177,12 @@ export function captureCameraPhoto(target,manual=false){
       if(button)button.innerHTML='<i class="bi bi-arrow-repeat" aria-hidden="true"></i> Retake Verification Selfie';
       setVerificationChip(`${scope}-selfie-chip`,'done','Captured');
       setRegistrationFieldError(`${scope}-selfie`,'');
-      toast('Verification selfie captured. Check that your face and ID are clear.','success');
+      if(check?.differs.length){
+        const message=`The ID in your selfie does not match the ${check.differs.join(' and ')} you entered. Check your details, or retake the photo.`;
+        setRegistrationFieldError(`${scope}-selfie`,message);
+        toast(message,'warning');
+      }else if(check)toast('Selfie checked: your face and ID are both visible.','success');
+      else toast('Verification selfie captured. Check that your face and ID are clear; clinic staff will review it.','success');
     });
   }else if(target==='account'){
     resizeImageDataUrl(dataUrl,700,0.88).then(async resized=>{

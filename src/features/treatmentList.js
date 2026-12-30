@@ -129,13 +129,13 @@ export function renderTreatTable(){
       const pt=getPatientById(t.patientId);
       const doc=getUserById(t.doctorId);
       const clinic=clinicOf(t);
-      return `<tr class="treat-row ${t.archived?'archived':''}" ${bindAction('click',()=>viewTreatment(t.id))}>
+      return `<tr class="treat-row ${t.archived?'archived':''}">
         <td data-label="Visit"><strong>${fmtDate(t.date)}</strong><div class="text-muted">#${treatmentDisplayId(t)}${t.archived?' · Archived':''}</div></td>
-        <td data-label="Patient">${pt?`<button class="link-btn" ${bindAction('click',(event)=>{event.stopPropagation();viewPatient(pt.id)})}><strong>${escapeHtml(pt.lname+', '+pt.fname)}</strong></button><div class="text-muted">P-${patientDisplayId(pt)} · ${escapeHtml(pt.college||'—')}</div>`:'Unknown'}</td>
+        <td data-label="Patient">${pt?`<button class="link-btn" ${bindAction('click',()=>viewPatient(pt.id))}><strong>${escapeHtml(pt.lname+', '+pt.fname)}</strong></button><div class="text-muted">P-${patientDisplayId(pt)} · ${escapeHtml(pt.college||'—')}</div>`:'Unknown'}</td>
         <td data-label="Diagnosis">${escapeHtml(t.diagnosis||'—')}</td>
         ${role==='Doctor'?'':`<td data-label="Clinic">${escapeHtml(clinic)}</td><td data-label="Doctor">${doc?escapeHtml(docName(doc)):'—'}</td>`}
         <td data-label="Follow-up">${followUp(t)}</td>
-        <td data-label="Actions"><div class="td-actions" ${bindAction('click',(event)=>event.stopPropagation())}>
+        <td data-label="Actions"><div class="td-actions">
           <button class="btn btn-xs" ${bindAction('click',()=>viewTreatment(t.id))}>View</button>
           ${appState.auth.currentUser.role==='Doctor'&&t.doctorId===appState.auth.currentUser.id
             ? (t.archived

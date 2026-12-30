@@ -218,14 +218,15 @@ export async function renderUsers({refresh=true}={}){
       ${(()=>{const reqs=(appState.data.DB.scheduleChangeRequests||[]).filter(r=>['Pending','Approved-Pending'].includes(r.status)).sort((a,b)=>b.id-a.id);
         if(!reqs.length)return '<p class="text-muted">No pending schedule change requests.</p>';
         return `<div class="table-wrap"><table><thead><tr><th>Doctor</th><th>Requested Hours</th><th>Work Days</th><th>Max/Day</th><th>Effective</th><th>Reason</th><th>Actions</th></tr></thead><tbody>${
-          reqs.map(r=>{const doc=getUserById(r.doctorId);return `<tr class="req-row" tabindex="0" title="Open request" ${reviewRowActions('Schedule Change',r.id)}>
+          reqs.map(r=>{const doc=getUserById(r.doctorId);return `<tr class="req-row">
             <td>${doc?escapeHtml(docName(doc)):'—'} ${requestAttachmentBadge(r)}</td>
             <td>${fmtTime(r.requested.startTime)} – ${fmtTime(r.requested.endTime)}</td>
             <td>${escapeHtml((r.requested.workDays||[]).join(', '))}</td>
             <td>${r.requested.maxPatients}</td>
             <td>${fmtDate(r.effectiveDate||r.createdAt)}</td>
             <td class="req-reason-cell">${r.reason?escapeHtml(r.reason):'<span class="text-muted">—</span>'}</td>
-            <td><div class="td-actions" ${stopRowClick()}>
+            <td><div class="td-actions">
+              <button class="btn btn-xs" ${bindAction('click',()=>openWorkflowRequestReview('Schedule Change',r.id))}>View</button>
               ${r.status==='Pending'
                 ? `<button class="btn btn-xs btn-success" ${bindAction('click',(event,element)=>{approveScheduleChange((r.id))})}>Approve</button>
                    <button class="btn btn-xs btn-danger" ${bindAction('click',(event,element)=>{rejectScheduleChange((r.id))})}>Reject</button>`
@@ -240,11 +241,12 @@ export async function renderUsers({refresh=true}={}){
       ${(()=>{const reqs=(appState.data.DB.leaveRequests||[]).filter(r=>r.status==='Pending').sort((a,b)=>a.date.localeCompare(b.date));
         if(!reqs.length)return '<p class="text-muted">No pending day off requests.</p>';
         return `<div class="table-wrap"><table><thead><tr><th>Doctor</th><th>Date</th><th>Reason</th><th>Actions</th></tr></thead><tbody>${
-          reqs.map(r=>{const doc=getUserById(r.doctorId);return `<tr class="req-row" tabindex="0" title="Open request" ${reviewRowActions('Day Off',r.id)}>
+          reqs.map(r=>{const doc=getUserById(r.doctorId);return `<tr class="req-row">
             <td>${doc?escapeHtml(docName(doc)):'—'} ${requestAttachmentBadge(r)}</td>
             <td>${fmtDate(r.date)}</td>
             <td class="req-reason-cell">${r.reason?escapeHtml(r.reason):'<span class="text-muted">—</span>'}</td>
-            <td><div class="td-actions" ${stopRowClick()}>
+            <td><div class="td-actions">
+              <button class="btn btn-xs" ${bindAction('click',()=>openWorkflowRequestReview('Day Off',r.id))}>View</button>
               <button class="btn btn-xs btn-success" ${bindAction('click',(event,element)=>{approveLeaveRequest((r.id))})}>Approve</button>
               <button class="btn btn-xs btn-danger" ${bindAction('click',(event,element)=>{rejectLeaveRequest((r.id))})}>Reject</button>
             </div></td>
@@ -282,12 +284,6 @@ export async function renderUsers({refresh=true}={}){
     <div class="card"><div id="user-table"></div></div>`;
   renderUserTable();
 }
-
-function reviewRowActions(type,id){
-  return bindAction('click',()=>openWorkflowRequestReview(type,id))+' '+
-    bindAction('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openWorkflowRequestReview(type,id);}});
-}
-function stopRowClick(){return bindAction('click',event=>event.stopPropagation())+' '+bindAction('keydown',event=>event.stopPropagation());}
 
 const REVIEW_SOURCES={
   'Name Change':{list:()=>appState.data.DB.nameChangeRequests,approve:approveNameChange,reject:rejectNameChange,icon:'<i class="bi bi-person-vcard" aria-hidden="true"></i>'},
@@ -351,20 +347,21 @@ export function renderNameChangeTable(){
   const reqs=(appState.data.DB.nameChangeRequests||[]).slice().sort((a,b)=>b.id-a.id);
   if(!reqs.length){el.innerHTML='<p class="text-muted">No name change requests yet.</p>';return;}
   el.innerHTML=`<div class="table-wrap"><table><thead><tr><th>Current Name</th><th>Requested Name</th><th>Reason</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody>${
-    reqs.map(r=>`<tr class="req-row" tabindex="0" title="Open request" ${reviewRowActions('Name Change',r.id)}>
+    reqs.map(r=>`<tr class="req-row">
       <td>${escapeHtml(r.currentFname)} ${escapeHtml(r.currentLname)} ${requestAttachmentBadge(r)}</td>
       <td><strong>${escapeHtml(r.requestedFname)} ${escapeHtml(r.requestedLname)}</strong></td>
       <td class="req-reason-cell">${r.reason?escapeHtml(r.reason):'<span class="text-muted">—</span>'}</td>
       <td>${fmtDate(r.createdAt)}</td>
       <td>${r.status==='Pending'?'<span class="badge badge-warning">Pending</span>':r.status==='Approved'?'<span class="badge badge-success">Approved</span>':'<span class="badge badge-danger">Rejected</span>'}</td>
-      <td><div class="td-actions" ${stopRowClick()}>
-        ${r.status==='Pending'?`<button class="btn btn-xs btn-success" ${bindAction('click',(event,element)=>{approveNameChange((r.id))})}>Approve</button><button class="btn btn-xs btn-danger" ${bindAction('click',(event,element)=>{rejectNameChange((r.id))})}>Reject</button>`:'<span class="text-muted">—</span>'}
+      <td><div class="td-actions">
+        <button class="btn btn-xs" ${bindAction('click',()=>openWorkflowRequestReview('Name Change',r.id))}>View</button>
+        ${r.status==='Pending'?`<button class="btn btn-xs btn-success" ${bindAction('click',(event,element)=>{approveNameChange((r.id))})}>Approve</button><button class="btn btn-xs btn-danger" ${bindAction('click',(event,element)=>{rejectNameChange((r.id))})}>Reject</button>`:''}
       </div></td>
     </tr>`).join('')
   }</tbody></table></div>`;
 }
 
-export function renderUserTable(){
+export function renderUserTable(fitted){
   const value=id=>document.getElementById(id)?.value||'';
   const q=value('usr-search').trim().toLowerCase(),role=value('usr-role'),stat=value('usr-status'),sort=value('usr-sort')||'name';
   const sourceUsers=appState.auth.currentUser?.role==='Administrator'
@@ -383,20 +380,22 @@ export function renderUserTable(){
   const summary=document.getElementById('usr-summary');
   if(summary)summary.textContent=`${users.length} of ${sourceUsers.length} accounts · ${count('Active')} active · ${count('Pending')} pending · ${count('Suspended')} suspended`;
   if(!users.length){el.innerHTML='<div class="empty-state"><p>No accounts match these filters.</p></div>';return;}
-  // Ten accounts per page with a pager, like the other record tables.
+  // A desktop page holds as many accounts as fit on the screen, so the table never scrolls.
   const ui=appState.userManagement;
   const key=[q,role,stat,sort].join('|');if(ui.tableKey!==key){ui.tableKey=key;ui.tablePage=1;}
-  const pages=Math.max(1,Math.ceil(users.length/USER_PAGE_SIZE));
+  const desktop=window.matchMedia('(min-width:769px)').matches,size=desktop&&ui.pageSize||USER_PAGE_SIZE;
+  const pages=Math.max(1,Math.ceil(users.length/size));
   ui.tablePage=Math.min(Math.max(1,ui.tablePage||1),pages);
-  const first=(ui.tablePage-1)*USER_PAGE_SIZE,pageUsers=users.slice(first,first+USER_PAGE_SIZE);
-  el.innerHTML=`<div class="table-wrap"><table class="treat-table"><thead><tr><th scope="col">User</th><th scope="col">Role</th><th scope="col">Type / Dept.</th><th scope="col">Last login</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${
-    pageUsers.map(u=>`<tr class="user-detail-row-click ${u.archived?'archived':''}" ${bindAction('click',()=>openUserDetails(u.id))} title="Open complete user information">
+  const first=(ui.tablePage-1)*size,pageUsers=users.slice(first,first+size);
+  el.innerHTML=`<div class="table-wrap"><table class="treat-table users-table"><thead><tr><th scope="col">User</th><th scope="col">Role</th><th scope="col">Type / Dept.</th><th scope="col">Last login</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>${
+    pageUsers.map(u=>`<tr class="${u.archived?'archived':''}">
       <td data-label="User"><div class="pt-identity">${userAvatarHtml(u,32)}<div><strong>${escapeHtml(u.lname)}, ${escapeHtml(u.fname)}</strong>${u.id===appState.auth.currentUser.id?' <span class="badge badge-info">You</span>':''}<div class="text-muted">${escapeHtml(u.username||'—')} · ${escapeHtml(u.email||'')}</div>${u.idNo?`<div class="text-muted">ID ${escapeHtml(u.idNo)}</div>`:''}</div></div></td>
       <td data-label="Role"><span class="badge badge-info">${escapeHtml(u.role)}</span></td>
       <td data-label="Type / Dept.">${escapeHtml(u.role==='Staff'?(u.clinic||'No clinic set'):(u.personType||u.specialty||u.department||'—'))}${u.college?`<div class="text-muted">${escapeHtml(u.college)}</div>`:''}</td>
-      <td data-label="Last login" class="text-muted">${u.lastLogin?formatLastLogin(u.lastLogin):'Never'}</td>
+      <td data-label="Last login" class="text-muted">${u.lastLogin?formatLastLogin(u.lastLogin).replace(/, (?=\d{1,2}:)/,'<br>'):'Never'}</td>
       <td data-label="Status">${u.archived?'<span class="badge badge-gray">Archived</span>':statusBadge(u.status)}</td>
-      <td data-label="Actions"><div class="td-actions" ${bindAction('click',(event)=>event.stopPropagation())}>
+      <td data-label="Actions"><div class="td-actions">
+        <button class="btn btn-xs" ${bindAction('click',()=>openUserDetails(u.id))}>View</button>
         ${!u.archived&&u.status==='Pending'?`<button class="btn btn-xs btn-primary" ${bindAction('click',()=>navTo('approvals'))}>Review in Approval Queue</button>`:''}
         ${canEditApprovedUser(u)?`<button class="btn btn-xs" ${bindAction('click',()=>openEditUserModal(u.id))}>Edit</button>`:''}
         ${!u.archived&&u.status==='Active'&&u.id!==appState.auth.currentUser.id?`<button class="btn btn-xs btn-warning" ${bindAction('click',()=>suspendUser(u.id))}>Suspend</button>`:''}
@@ -410,8 +409,28 @@ export function renderUserTable(){
     <button class="btn btn-xs" ${ui.tablePage===1?'disabled':''} ${bindAction('click',()=>{ui.tablePage--;renderUserTable();})}>‹ Previous</button>
     <span class="audit-page">Page ${ui.tablePage} of ${pages}</span>
     <button class="btn btn-xs" ${ui.tablePage===pages?'disabled':''} ${bindAction('click',()=>{ui.tablePage++;renderUserTable();})}>Next ›</button></div>`:''}</div>`;
+  if(!ui.resizeBound){ui.resizeBound=true;window.addEventListener('resize',()=>{if(document.getElementById('user-table'))renderUserTable();});}
+  if(desktop){
+    fitUserRows(el,size,fitted);
+    // Measured again a frame later, once the filters above have finished laying out.
+    if(!fitted)window.requestAnimationFrame?.(()=>{if(el.isConnected)fitUserRows(el,ui.pageSize||USER_PAGE_SIZE);});
+  }
 }
 const USER_PAGE_SIZE=10;
+// Fits as many rows as the screen holds, then stretches them over the height that is left.
+function fitUserRows(el,size,fitted){
+  el.style.removeProperty('--user-row');
+  const rowHeight=Math.max(0,...[...el.querySelectorAll('tbody tr')].map(row=>row.offsetHeight));
+  if(!rowHeight)return;
+  const px=(node,property)=>parseFloat(window.getComputedStyle(node)[property])||0;
+  const top=el.getBoundingClientRect().top+window.scrollY;
+  const below=el.querySelector('.pt-pager').offsetHeight+px(el.parentElement,'paddingBottom')+px(el.closest('#app-content'),'paddingBottom');
+  // The spare pixels cover the card's borders.
+  const room=document.documentElement.clientHeight-top-below-el.querySelector('thead').offsetHeight-6;
+  const fit=Math.max(3,Math.floor(room/rowHeight));
+  el.style.setProperty('--user-row',Math.floor(room/fit)+'px');
+  if(!fitted&&fit!==size){appState.userManagement.pageSize=fit;renderUserTable(true);}
+}
 
 // Status changes share one flow: choose a reason, explain it, save, and the person is emailed.
 // Same reason lists as the server. There is no Undo, because the email has already gone out.

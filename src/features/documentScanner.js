@@ -120,8 +120,8 @@ function readingScore(text,confidence){
   return (extractIdName(text)?2:0)+(extractIdNumber(text,ptype)?2:0)+(Number(confidence)||0)/100;
 }
 
-// The read-id edge function (Gemini) reads far better than the browser. Null means use the local scan.
-async function readIdWithAi(dataUrl){
+// Sends a photo to the read-id edge function (Gemini). Null means it could not be reached or read.
+async function askReadId(dataUrl,extra={}){
   const {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY}=appState.supabaseClient||{};
   if(!SUPABASE_URL)return null;
   try{
@@ -132,12 +132,32 @@ async function readIdWithAi(dataUrl){
     const response=await fetch(`${SUPABASE_URL}/functions/v1/read-id`,{
       method:'POST',
       headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},
-      body:JSON.stringify({image:canvas.toDataURL('image/jpeg',.9),person_type:document.getElementById('r-ptype')?.value||'Student'}),
+      body:JSON.stringify({image:canvas.toDataURL('image/jpeg',.9),person_type:document.getElementById('r-ptype')?.value||'Student',...extra}),
       signal:window.AbortSignal.timeout(30000)
     });
-    const fields=response.ok?(await response.json())?.fields:null;
-    return fields&&Object.keys(fields).length?fields:null;
+    return response.ok?await response.json():null;
   }catch{return null;}
+}
+
+// The AI reads far better than the browser. Null means use the local scan.
+async function readIdWithAi(dataUrl){
+  const fields=(await askReadId(dataUrl))?.fields;
+  return fields&&Object.keys(fields).length?fields:null;
+}
+
+// Is there a face and an ID card in the selfie, and does the card agree with the form? Null means unchecked.
+export async function checkSelfie(dataUrl){
+  const check=(await askReadId(dataUrl,{kind:'selfie'}))?.check;
+  if(!check)return null;
+  const typed=id=>document.getElementById(id)?.value.trim()||'';
+  const {first_name:first,last_name:last,id_number:idNumber}=check.fields||{};
+  const differs=[
+    first&&typed('r-fname')&&!namesAgree(typed('r-fname'),first)&&'first name',
+    last&&typed('r-lname')&&!namesAgree(typed('r-lname'),last)&&'last name',
+    idNumber&&typed('r-idno')&&typed('r-idno')!==idNumber&&'ID number'
+  ].filter(Boolean);
+  const missing=[!check.face&&'your face',!check.id_card&&'your ID card'].filter(Boolean);
+  return {missing,differs};
 }
 
 // Stored in the same shape as a local reading, so matching and corrections work the same way.
@@ -159,7 +179,7 @@ function applyAiReading(fields,side){
 // Details only some IDs print. Returns the labels of the fields it filled.
 function fillAiDetails(){
   const details=appState.documentScanner.aiDetails||{},filled=[];
-  for(const [key,id,label] of [['sex','r-sex','sex'],['blood_type','r-blood','blood type'],['emergency_contact_name','r-ename','emergency contact name'],['emergency_contact_number','r-econtact','emergency contact number']]){
+  for(const [key,id,label] of [['sex','r-sex','sex'],['blood_type','r-blood','blood type'],['emergency_contact_name','r-ename','emergency contact name'],['emergency_contact_number','r-econtact','emergency contact number'],['emergency_contact_address','r-eaddress','emergency contact address']]){
     const input=document.getElementById(id);
     if(!fillFromScan(input,details[key],key))continue;
     input.dispatchEvent(new window.Event('change',{bubbles:true}));filled.push(label);
@@ -283,6 +303,13 @@ function showScanNote(text,tone='',action=null){
   note.innerHTML=text?`<i class="bi ${tone==='busy'?'bi-hourglass-split':tone==='warn'?'bi-exclamation-triangle':'bi-upc-scan'}" aria-hidden="true"></i> <span>${text}${action?`<br><button type="button" class="btn btn-sm btn-primary registration-scan-fix">${escapeHtml(action.label)}</button>`:''}</span>`:'';
   if(action)note.querySelector('.registration-scan-fix').onclick=()=>action.run();
 }
+// Fields filled from the ID stay highlighted until their value changes.
+const scanTarget=input=>input.id==='r-dob'?document.getElementById('r-dob-button'):input;
+function dropScanMark({target}){if(target.value!==target.dataset.scanValue)scanTarget(target)?.classList.remove('scan-filled');}
+function markScanFilled(input){
+  input.dataset.scanValue=input.value;scanTarget(input)?.classList.add('scan-filled');
+  input.addEventListener('input',dropScanMark);input.addEventListener('change',dropScanMark);
+}
 // Fill a field the applicant left empty, or one the scan filled before (a new photo replaces it).
 function fillFromScan(input,value,key){
   if(!input||!value)return false;
@@ -291,8 +318,8 @@ function fillFromScan(input,value,key){
   if(current&&current!==filled[key])return false;
   if(current===value)return false;
   input.value=value;filled[key]=value;
-  input.classList.add('scan-filled');setTimeout(()=>input.classList.remove('scan-filled'),4000);
   input.dispatchEvent(new window.Event('input',{bubbles:true}));
+  markScanFilled(input);
   return true;
 }
 
@@ -305,7 +332,7 @@ export function handleOcrResult(side='front'){
   const text=[appState.documentScanner.lastOcrRawText,appState.documentScanner.lastOcrBackText].filter(Boolean).join('\n');
   const extras=fillAiDetails();
   if(!fnameInput||!lnameInput||!idInput||!text){
-    if(extras.length)showScanNote(`Filled from your ID: ${extras.join(', ')}. Please check them.`,'ok');
+    if(extras.length)showScanNote(`Filled from your ID (highlighted fields): ${extras.join(', ')}. Please check them.`,'ok');
     else if(side==='front')showScanNote('Nothing readable was found on the ID photo. Type your details yourself, or retake a sharper photo.','warn');
     return;
   }
@@ -324,7 +351,7 @@ export function handleOcrResult(side='front'){
   if(fillFromScan(idInput,appState.documentScanner.lastOcrDetectedId,'id')){sanitizeRegistrationId(idInput);filled.push(pt==='Student'?'Student ID number':'Employee ID number');}
   const units=pt==='Non-Teaching Personnel'?appState.documentScanner.REGISTRATION_NONTEACHING_DEPARTMENTS:appState.documentScanner.REGISTRATION_ACADEMIC_UNITS;
   const unit=detectUnit(text,units||[]);
-  if(collegeInput&&unit&&!collegeInput.value){collegeInput.value=unit;collegeInput.dispatchEvent(new window.Event('change',{bubbles:true}));filled.push(pt==='Non-Teaching Personnel'?'department':'college');}
+  if(collegeInput&&unit&&!collegeInput.value){collegeInput.value=unit;collegeInput.dispatchEvent(new window.Event('change',{bubbles:true}));markScanFilled(collegeInput);filled.push(pt==='Non-Teaching Personnel'?'department':'college');}
   appState.documentScanner.lastFilled=[...filled,...extras];
   recheckNameMatch();
 }
@@ -372,7 +399,7 @@ export function recheckNameMatch(){
     showScanNote(`Your ID shows: ${shown}. We could not find ${notFound.join(' or ')} on the photo. Retake a closer photo, or check the spelling.`,'warn');
     return;
   }
-  const lead=filled.length?`Filled from your ID: ${filled.join(', ')}. Please check them.`:(typed.last||typed.idNo)?'Your details match your ID.':'Your ID was read.';
+  const lead=filled.length?`Filled from your ID (highlighted fields): ${filled.join(', ')}. Please check them.`:(typed.last||typed.idNo)?'Your details match your ID.':'Your ID was read.';
   if(offers.length){showScanNote(`${lead} Your ID shows: ${shown}.`,'ok',{label:'Fill in from my ID',run:applyScanCorrections});return;}
   showScanNote(`${lead} Your ID shows: ${shown}.`,'ok');
 }
@@ -384,8 +411,8 @@ export function applyScanCorrections(){
   for(const [key,value] of Object.entries(corrections)){
     const input=document.getElementById(ids[key]);if(!input||!value)continue;
     input.value=value;(appState.documentScanner.autofilled??={})[key]=value;
-    input.classList.add('scan-filled');setTimeout(()=>input.classList.remove('scan-filled'),4000);
     input.dispatchEvent(new window.Event('input',{bubbles:true}));
+    markScanFilled(input);
   }
   appState.documentScanner.pendingCorrections={};
   recheckNameMatch();

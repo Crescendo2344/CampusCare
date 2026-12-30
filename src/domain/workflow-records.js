@@ -175,6 +175,7 @@ export function realApprovalUiUser(u){
     bloodType:u.blood_type||'',
     address:u.address||'',
     emergencyName:u.emergency_contact_name||'',
+    emergencyAddress:u.emergency_contact_address||'',
     emergencyContact:u.emergency_contact_number||'',
     medicalHistory:u.medical_history||'',
     allergies:u.allergies||'',

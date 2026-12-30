@@ -137,14 +137,14 @@ function renderMyTreatmentHistory(){
         <thead><tr><th>#</th><th>Date</th><th>Diagnosis</th><th>Prescription</th><th>Doctor</th><th>Follow-up</th><th>Actions</th></tr></thead>
         <tbody>${page.rows.map(t=>{
           const doc=getUserById(t.doctorId);
-          return `<tr style="cursor:pointer" ${bindAction('click',(event,element)=>{viewTreatment((t.id))})} title="Open visit record">
+          return `<tr>
             <td>#${treatmentDisplayId(t)}</td>
             <td>${fmtDate(t.date)}</td>
             <td>${escapeHtml(t.diagnosis)}${isDentalTreatment(t)?'<br><span class="badge badge-info">Dental visit</span>':''}</td>
             <td style="max-width:180px">${escapeHtml(t.prescription||'—')}</td>
             <td>${doc?escapeHtml(docName(doc)):'Doctor'}</td>
             <td>${t.followupDate?fmtDate(t.followupDate):'—'}</td>
-            <td><div class="td-actions" ${bindAction('click',(event,element)=>{event.stopPropagation()})}>
+            <td><div class="td-actions">
               ${isDentalTreatment(t)
                 ?`<button class="btn btn-xs" ${bindAction('click',(event,element)=>{viewTreatment((t.id))})}>Summary</button>`
                 :`<button class="btn btn-xs" ${bindAction('click',(event,element)=>{viewTreatment((t.id))})}>View</button>

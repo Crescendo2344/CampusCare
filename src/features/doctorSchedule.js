@@ -35,12 +35,13 @@ function renderUpcomingAppointments(){
   if(!upcoming.length){el.innerHTML='<div class="empty-state"><p>No upcoming appointments.</p></div>';return;}
   const page=paginate('doctor-upcoming',upcoming);
   el.innerHTML=`<div class="table-wrap"><table><thead><tr><th>Date</th><th>Time</th><th>Patient</th><th>College</th><th>Type</th><th>Service</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${
-    page.rows.map(a=>{const pt=getPatientById(a.patientId);return`<tr style="cursor:pointer" ${bindAction('click',()=>viewAppt(a.id))} title="Open appointment">
+    page.rows.map(a=>{const pt=getPatientById(a.patientId);return`<tr>
       <td>${fmtDate(a.date)}</td><td>${fmtTime(a.time)}</td>
       <td>${pt?`<div class="pt-identity">${patientAvatarHtml(pt,28)}<strong>${escapeHtml(pt.fname+' '+pt.lname)}</strong></div>`:'Unknown'}</td>
       <td>${collegeBadge(a.college)}</td><td>${priorityBadge(a.priority)}</td>
       <td>${escapeHtml(a.service||'')}</td><td>${statusBadge(a.status)}${triageVitalsChipHtml(a)}</td>
-      <td><div class="td-actions" ${bindAction('click',event=>event.stopPropagation())}>
+      <td><div class="td-actions">
+        <button class="btn btn-xs" ${bindAction('click',()=>viewAppt(a.id))}>View</button>
         ${a.status==='Scheduled'&&a.date<=appState.clinicInformation.TODAY?`<button class="btn btn-xs btn-primary" ${bindAction('click',()=>openAddTreatmentModal(a.id))}><i class="bi bi-pencil-square" aria-hidden="true"></i> Add Notes &amp; Complete</button>`:''}
       </div></td>
     </tr>`;}).join('')
@@ -100,8 +101,8 @@ export async function renderDoctorSchedule(){
       ${requestAttachmentFieldHtml('leave-attach','e.g. medical certificate or conference invite')}
       <button class="btn btn-primary btn-sm" ${bindAction('click',(event,element)=>{requestDoctorLeave()})}>Request Day Off</button>
       <div class="divider"></div>
-      ${getDoctorLeaveRequests(appState.auth.currentUser.id).length?`<div class="section-label">Pending Requests</div><div class="table-wrap" style="margin-bottom:.8rem"><table><thead><tr><th>Date</th><th>Reason</th><th>Status</th></tr></thead><tbody>${
-        getDoctorLeaveRequests(appState.auth.currentUser.id).map(l=>`<tr class="req-row" tabindex="0" title="View request" ${bindAction('click',()=>openWorkflowRequestReview('Day Off',l.id))} ${bindAction('keydown',event=>{if(event.key==='Enter'){event.preventDefault();openWorkflowRequestReview('Day Off',l.id);}})}><td>${fmtDate(l.date)} ${requestAttachmentBadge(l)}</td><td>${l.reason?escapeHtml(l.reason):'<span class="text-muted">—</span>'}</td><td><span class="badge badge-warning">Pending</span></td></tr>`).join('')
+      ${getDoctorLeaveRequests(appState.auth.currentUser.id).length?`<div class="section-label">Pending Requests</div><div class="table-wrap" style="margin-bottom:.8rem"><table><thead><tr><th>Date</th><th>Reason</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${
+        getDoctorLeaveRequests(appState.auth.currentUser.id).map(l=>`<tr class="req-row"><td>${fmtDate(l.date)} ${requestAttachmentBadge(l)}</td><td>${l.reason?escapeHtml(l.reason):'<span class="text-muted">—</span>'}</td><td><span class="badge badge-warning">Pending</span></td><td><button class="btn btn-xs" ${bindAction('click',()=>openWorkflowRequestReview('Day Off',l.id))}>View</button></td></tr>`).join('')
       }</tbody></table></div>`:''}
       <div class="section-label">Approved Days Off</div>
       ${getDoctorLeaves(appState.auth.currentUser.id).length?`<div class="table-wrap"><table><thead><tr><th>Date</th><th>Reason</th></tr></thead><tbody>${

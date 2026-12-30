@@ -97,12 +97,13 @@ export function renderMyApptsList(appts,filter){
       const overdue=a.status==='Scheduled'&&a.patientResponse!=='Awaiting'&&a.date<clinicToday();
       const reschedule=a.status==='Scheduled'&&!overdue?patientRescheduleState(a):'none';
       const request=a.rescheduleRequest;
-      return`<tr style="cursor:pointer" ${bindAction('click',(event,element)=>{viewAppt((a.id))})} title="Click to open appointment">
+      return`<tr>
         <td>#${appointmentDisplayId(a)}</td><td>${escapeHtml(a.clinic||'')}</td><td>${escapeHtml(a.service||'')}</td>
         <td>${fmtDate(a.date)}</td><td>${fmtTime(a.time)}${a.status==='Scheduled'&&!overdue?`<div class="text-muted queue-no">Queue No. ${queueNumber(a)}</div>`:''}</td>
         <td>${doc?'Dr. '+escapeHtml(doc.lname):'—'}</td>
         <td>${overdue?'<span class="badge badge-warning">Awaiting clinic update</span>':a.patientResponse==='Awaiting'&&a.status==='Scheduled'?'<span class="badge badge-warning">New time proposed</span>':reschedule==='pending'?`<span class="badge badge-warning">Reschedule requested</span><div class="text-muted resched-note">To ${escapeHtml(fmtDate(request.date))} · ${escapeHtml(fmtTime(request.time))}, waiting for ${doc?'Dr. '+escapeHtml(doc.lname):'your doctor'}</div>`:statusBadge(a.status)}</td>
-        <td><div class="td-actions" ${bindAction('click',(event,element)=>{event.stopPropagation()})}>
+        <td><div class="td-actions">
+          <button class="btn btn-xs" ${bindAction('click',()=>viewAppt(a.id))}>Details</button>
           ${reschedule==='open'?`<button class="btn btn-xs btn-info" ${bindAction('click',(event,element)=>{openRescheduleModal((a.id))})}>Reschedule</button>`:''}
           ${reschedule==='pending'?`<button class="btn btn-xs" ${bindAction('click',()=>withdrawReschedule(a.id))}>Withdraw request</button>`:''}
           ${reschedule==='closed'?`<span class="text-muted resched-note" title="Reschedule requests close ${RESCHEDULE_CUTOFF_HOURS} hours before the appointment">Reschedule closed · contact the clinic</span>`:''}
