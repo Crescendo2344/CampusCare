@@ -179,7 +179,7 @@ try{
     await page.evaluate(()=>window.__fixtureApp.features.authentication.showLandingRoute('contact',false));
     for(const theme of ['light','dark']){
       await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
-      assert.equal(await page.locator('.public-faq details').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
+      assert.equal(await page.locator('.public-faq details').first().evaluate(el=>getComputedStyle(el).backgroundColor),theme==='dark'?'rgb(23, 38, 51)':'rgb(255, 255, 255)');
     }
     await page.evaluate(()=>window.__fixtureApp.features.authentication.showLandingRoute('home',false));
     // The compact translucent panel must remain readable at every breakpoint.
@@ -537,12 +537,16 @@ try{
     await page.evaluate(()=>window.__fixtureApp.features.authentication.showLandingPage());
     await page.setViewportSize(mobile?{width:390,height:844}:{width:1440,height:1000});
   }
-  // Only native browser navigation is shown, and auth has no theme toggle.
+  // Only native browser navigation is shown.
   assert.equal(await page.locator('#page-back').count(),0);
   assert.equal(await page.getByRole('button',{name:'Book an Appointment',exact:true}).count(),1);
   await page.locator('.landing-book-appointment').click();
   assert.equal(await page.locator('#landing-navbar').evaluate(nav=>getComputedStyle(nav).backgroundColor),'rgb(10, 20, 32)');
-  assert.equal(await page.locator('#auth-theme-toggle-btn').count(),0);
+  // The theme switch stays available on the login page and reports its state.
+  const authSwitch=page.locator('#auth-theme-toggle-btn'),wasDark=await page.evaluate(()=>document.documentElement.dataset.theme==='dark');
+  await authSwitch.click();assert.equal(await authSwitch.getAttribute('aria-checked'),String(!wasDark));
+  assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme==='dark'),!wasDark);
+  await authSwitch.click();await page.evaluate(()=>localStorage.removeItem('campuscare-theme'));
   await page.locator('#login-section').getByRole('button',{name:'Login',exact:true}).click();
   await page.locator('#toast-wrap .toast.error').getByText('Enter your username/email and password.',{exact:true}).waitFor();
   await page.locator('#li-user').fill(profile.email);await page.locator('#li-pass').fill('Fixture-only-password1!');
@@ -990,7 +994,7 @@ try{
     // A theme picked with the toggle survives a reload.
     if(!mobile){
       const before=await page.evaluate(()=>document.documentElement.dataset.theme||'light');
-      await page.locator('#theme-toggle-btn').click();
+      await page.locator('.top-bar #theme-toggle-btn').click();
       const chosen=before==='dark'?'light':'dark';
       assert.equal(await page.evaluate(()=>localStorage.getItem('campuscare-theme')),chosen);
       await page.reload();await page.waitForFunction(()=>Boolean(window.__fixtureApp));
