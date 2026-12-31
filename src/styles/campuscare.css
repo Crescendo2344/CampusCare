@@ -277,7 +277,15 @@ nav svg{width:15px;height:15px;flex-shrink:0;stroke-width:1.8}
 .sb-logout{display:flex;align-items:center;justify-content:center;gap:.4rem;flex:1;padding:.32rem .5rem;border:1px solid var(--glass-border-soft);border-radius:9px;background:var(--overlay);cursor:pointer;font-size:.74rem;color:var(--ink);transition:.15s}
 .sb-logout svg{width:13px;height:13px}
 .sb-logout:hover{background:var(--danger-bg);color:var(--danger);border-color:var(--danger-border)}
-/* Light/dark switch in the app header and the public navbar. The theme attribute drives its look. */
+/* Sidebar theme button: shows the theme it switches to. */
+.theme-toggle{display:flex;align-items:center;justify-content:center;width:30px;height:30px;flex-shrink:0;border:1px solid var(--glass-border-soft);border-radius:9px;background:var(--overlay);cursor:pointer;color:var(--ink);transition:background .15s ease,transform .3s cubic-bezier(.34,1.56,.64,1)}
+.theme-toggle:hover{background:var(--overlay-strong);transform:rotate(25deg) scale(1.08)}
+.theme-toggle:focus-visible{outline:2px solid var(--primary-mid);outline-offset:2px}
+.theme-toggle .bi{font-size:16px}
+.theme-toggle .bi-sun,[data-theme="dark"] .theme-toggle .bi-moon{display:none}
+[data-theme="dark"] .theme-toggle .bi-sun{display:block}
+@media(prefers-reduced-motion:reduce){.theme-toggle{transition:none}.theme-toggle:hover{transform:none}}
+/* Light/dark switch in the public navbar. The theme attribute drives its look. */
 .theme-switch{position:relative;flex:0 0 52px;width:52px;height:28px;padding:0;border:1px solid #57788c;border-radius:999px;background:#fff;cursor:pointer;transition:background .2s ease,border-color .2s ease}
 .theme-switch::before{content:'';position:absolute;inset:-8px -4px}
 .theme-switch-knob{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--primary-dark);color:#fff;font-size:12px;line-height:1;transition:transform .25s ease,background .2s ease}

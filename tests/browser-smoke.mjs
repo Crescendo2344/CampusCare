@@ -994,7 +994,7 @@ try{
     // A theme picked with the toggle survives a reload.
     if(!mobile){
       const before=await page.evaluate(()=>document.documentElement.dataset.theme||'light');
-      await page.locator('.top-bar #theme-toggle-btn').click();
+      await page.locator('#theme-toggle-btn').click();
       const chosen=before==='dark'?'light':'dark';
       assert.equal(await page.evaluate(()=>localStorage.getItem('campuscare-theme')),chosen);
       await page.reload();await page.waitForFunction(()=>Boolean(window.__fixtureApp));

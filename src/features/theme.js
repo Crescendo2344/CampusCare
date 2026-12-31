@@ -20,7 +20,7 @@ export function currentThemeOverride(){
   return appState.theme.campusThemeManualOverride;
 }
 
-// Keep both header switches, and the Appearance setting when it is open, in step with the theme.
+// Keep the sidebar button and the public navbar switch, and the Appearance setting when it is open, in step with the theme.
 export function applyThemeIcons(){
   const dark=document.documentElement.getAttribute('data-theme')==='dark';
   const auto=!currentThemeOverride();
