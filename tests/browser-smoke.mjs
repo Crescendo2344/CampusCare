@@ -193,6 +193,8 @@ try{
       await page.waitForTimeout(250);
       const layout=await page.evaluate(()=>({
         overflow:document.documentElement.scrollWidth>window.innerWidth+1,
+        // The navbar is fixed, so controls pushed off its edge never count as page overflow.
+        navRight:Math.max(...[...document.querySelectorAll('.landing-nav-actions>*')].filter(el=>el.offsetWidth).map(el=>el.getBoundingClientRect().right)),
         font:parseFloat(getComputedStyle(document.querySelector('.hero-mini-card p')).fontSize),
         background:getComputedStyle(document.querySelector('.hero-info-carousel')).backgroundColor,
         blur:getComputedStyle(document.querySelector('.hero-info-carousel')).backdropFilter,
@@ -203,6 +205,7 @@ try{
       assert.equal(layout.ctaLines,1,`${width} ${theme}: Register wraps`);
       assert.equal(layout.navbar,'rgb(10, 20, 32)');
       assert.equal(layout.overflow,false,`${width} ${theme}: horizontal overflow`);
+      assert(layout.navRight<=width,`${width} ${theme}: navbar controls run off screen`);
       assert(layout.font>=13,`${width} ${theme}: unreadable carousel font`);
       assert(['rgba(83, 113, 145, 0.82)','rgba(64, 92, 116, 0.9)'].includes(layout.background));
       if(width>1100){
@@ -997,6 +1000,7 @@ try{
       await page.locator('#theme-toggle-btn').click();
       const chosen=before==='dark'?'light':'dark';
       assert.equal(await page.evaluate(()=>localStorage.getItem('campuscare-theme')),chosen);
+      assert.equal(await page.locator('#theme-toggle-btn').getAttribute('aria-checked'),String(chosen==='dark'));
       await page.reload();await page.waitForFunction(()=>Boolean(window.__fixtureApp));
       assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme||'light'),chosen);
       await page.evaluate(()=>localStorage.removeItem('campuscare-theme'));
@@ -1108,6 +1112,34 @@ try{
     assert.equal(await page.locator('#pw-conf-error').innerText(),'Passwords do not match.');
     await page.locator('#pw-conf').fill('NewPass123');assert(await page.locator('#pw-conf-error').isHidden());
     assert.equal(await page.locator('#pw-cooldown-note.alert-info').count(),0);
+    // The Appearance setting follows the sidebar button, and another tab's saved choice does not change it here.
+    const appearance=await page.evaluate(()=>{
+      const theme=window.__fixtureApp.features.theme,value=()=>document.getElementById('acc-theme').value,seen={};
+      document.getElementById('theme-toggle-btn').click();
+      seen.toggled=value()===(document.documentElement.dataset.theme||'light');
+      theme.setThemePreference('auto');seen.auto=value();
+      localStorage.setItem('campuscare-theme','dark');theme.applyAutomaticTheme();seen.otherTab=value();
+      localStorage.removeItem('campuscare-theme');return seen;
+    });
+    assert.deepEqual(appearance,{toggled:true,auto:'auto',otherTab:'auto'});
+    // Clinical labels stay readable in the dark theme; the page scans do not open the dialogs that show them.
+    if(!await page.evaluate(()=>Boolean(window.axe)))await page.evaluate(axeSource);
+    const clinical=await page.evaluate(async()=>{
+      const root=document.documentElement,before=root.dataset.theme,host=document.createElement('div');
+      host.id='clinical-contrast';host.style.cssText='position:fixed;inset:0;z-index:999999;padding:20px;background:var(--surface-solid)';
+      host.innerHTML=`<span class="triage-chip">BP 120/80</span><span class="triage-chip flagged cold">Temp 35</span><span class="triage-chip flagged stage1">BP 135/85</span>
+        <span class="tv-flag cold">Cold</span><span class="tv-flag stage1">Stage 1</span>
+        <div class="triage-box flagged cold"><small>Low</small></div><div class="triage-box flagged stage1"><small>Stage 1</small></div>
+        <div class="dhh-alerts"><strong>Check before treatment</strong></div><span class="dhh-ans yes">Yes</span>
+        <div class="dr-tooth" style="width:60px"><button class="tm-dental-tooth coded">CX</button><button class="tm-dental-tooth checked">OK</button></div><span class="dr-legend-check">OK</span>
+        <ol class="pending-steps"><li class="done"><span class="pending-dot">1</span></li></ol><ul class="cor-checklist"><li><span>1</span></li></ul>`;
+      document.body.append(host);root.dataset.theme='dark';
+      await new Promise(resolve=>setTimeout(resolve,400));
+      const {violations,passes}=await window.axe.run(host,{runOnly:{type:'rule',values:['color-contrast']}});
+      host.remove();if(before)root.dataset.theme=before;else delete root.dataset.theme;
+      return {failed:violations.flatMap(v=>v.nodes.map(n=>n.html+' '+n.failureSummary)),checked:passes.flatMap(p=>p.nodes).length};
+    });
+    assert.deepEqual(clinical.failed,[]);assert(clinical.checked>=10,'Clinical labels were measured');
     await page.evaluate(()=>{const client=window.__fixtureApp.state.supabaseClient.supabaseClient;client.rpc=window.__realRpc;});
   }
   if(process.env.CAMPUSCARE_VISUAL_DIR&&role==='Administrator'&&!mobile){

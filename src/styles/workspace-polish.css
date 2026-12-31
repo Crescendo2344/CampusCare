@@ -1506,6 +1506,22 @@ select:disabled::-ms-expand{display:none}
 [data-theme="dark"] :is(#attn-count,#notif-count,.nav-badge-new){color:#ffa3a3!important}
 [data-theme="dark"] .he-cat{color:color-mix(in srgb,var(--cat,var(--primary)) 50%,#fff)}
 [data-theme="dark"] :is(.appt-view.active .appt-view-count,.audit-chip.active span,.he-topic.active:not([style]) span){background:rgba(255,255,255,.25);color:var(--on-primary)}
+/* Dark theme: clinical labels. Their fixed light-theme reds, browns, greens and blues are too dark here. */
+[data-theme="dark"] .triage-chip{background:var(--surface-solid-raised)}
+[data-theme="dark"] :is(.tv-flag.cold,.triage-chip.flagged.cold,.triage-box.flagged.cold small){color:var(--info)}
+[data-theme="dark"] :is(.tv-flag.stage1,.triage-chip.flagged.stage1,.triage-box.flagged.stage1 small){color:var(--coral)}
+[data-theme="dark"] :is(.triage-chip,.triage-box).flagged.cold{border-color:var(--info)}
+[data-theme="dark"] :is(.triage-chip,.triage-box).flagged.stage1{border-color:var(--coral)}
+[data-theme="dark"] .dhh-alerts:not(.ok){border-color:var(--danger-border);background:var(--danger-bg)}
+[data-theme="dark"] .dhh-alerts strong{color:#ffa3a3}
+[data-theme="dark"] .dhh-ans.yes{background:var(--warning-bg);color:var(--warning)}
+[data-theme="dark"] :is(.dr-tooth .tm-dental-tooth,.dr-mark-option:not(.dr-mark-check,.dr-mark-clear) b){color:#ff8a8a}
+[data-theme="dark"] .dr-tooth .tm-dental-tooth.coded{border-color:var(--danger);background:var(--danger-bg)}
+[data-theme="dark"] .dr-tooth .tm-dental-tooth.checked{color:var(--success);border-color:var(--success);background:var(--success-bg)}
+[data-theme="dark"] .dr-legend-check{color:var(--success)}
+/* Dark theme: white text needs the deeper blue; bright status dots need dark text. */
+[data-theme="dark"] .modern-calendar-day:is(.selected,.range-start,.range-end){background:linear-gradient(150deg,#1a7aab,#0d5a80)}
+[data-theme="dark"] :is(.pending-steps li.done .pending-dot,.cor-checklist li>span){color:var(--on-primary)}
 
 /* ===== Motion: small, purposeful feedback (turned off for people who prefer reduced motion) ===== */
 :root{--spring:cubic-bezier(.34,1.56,.64,1);--ease-out:cubic-bezier(.22,1,.36,1)}

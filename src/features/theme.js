@@ -55,7 +55,7 @@ export function setTheme(mode,{manual=false}={}){
 }
 
 // "auto" follows the time of day; "light" and "dark" are remembered on this device.
-export function themePreference(){return savedTheme()||'auto';}
+export function themePreference(){return currentThemeOverride()||'auto';}
 export function setThemePreference(preference){
   if(preference==='light'||preference==='dark'){setTheme(preference,{manual:true});return;}
   try{localStorage.removeItem(THEME_KEY);}catch(_){}
