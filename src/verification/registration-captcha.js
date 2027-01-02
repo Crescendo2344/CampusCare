@@ -49,7 +49,9 @@ export async function prepareRegistrationCaptcha(url,key,{refresh=false}={}){
         status('Complete the security check below.');
         widgetSize=size;
         widgetId=turnstile.render('#registration-captcha-widget',{
-          sitekey:config.site_key,action:'campuscare_register',size,theme:'auto',
+          sitekey:config.site_key,action:'campuscare_register',size,
+          // Match CampusCare's theme, which can differ from the device's.
+          theme:document.documentElement.dataset.theme==='dark'?'dark':'light',
           callback:value=>{token=value;verifiedAt=Date.now();status('Security check complete.','complete');},
           'expired-callback':()=>{token='';verifiedAt=0;status('Your security check expired. Try again to continue.','expired');},
           'timeout-callback':()=>{token='';verifiedAt=0;status('The security check timed out. Try again to continue.','expired');},

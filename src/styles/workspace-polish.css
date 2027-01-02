@@ -527,7 +527,7 @@
 .pw-match{font-size:.76rem;color:var(--success);margin:.3rem 0 0}
 /* Short, scrollable list for long dropdowns (see ui/select-popover.js). */
 .select-popover{position:fixed;z-index:10000;overflow-y:auto;overscroll-behavior:contain;padding:.3rem;border-radius:12px;background:var(--glass-surface-strong,#fff);border:1px solid var(--line);box-shadow:var(--glass-shadow-lg,0 12px 32px rgba(0,0,0,.2));font-size:.85rem;color:var(--ink);max-width:min(420px,calc(100vw - 16px))}
-[data-theme="dark"] .select-popover{background:#1c2128}
+[data-theme="dark"] .select-popover{background:var(--surface-solid)}
 :root:not([data-theme="dark"]) .select-popover{background:#fff}
 .select-popover-option{padding:.45rem .65rem;border-radius:8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .select-popover-option.grouped{padding-left:1.1rem}
@@ -814,7 +814,7 @@ button.dsb-stat:hover{border-color:var(--primary)}
 /* Toasts: compact cards in the top-right corner, under the header, newest first.
    The card lets clicks through to the page; only its own buttons take the pointer. */
 :root{--toast-surface:#ffffff;--toast-ink:#14232e;--toast-muted:#4c5d6b;--toast-border:rgba(20,50,70,.12)}
-[data-theme="dark"]{--toast-surface:#1d242c;--toast-ink:#eef3f7;--toast-muted:#a9b6c1;--toast-border:rgba(255,255,255,.1)}
+[data-theme="dark"]{--toast-surface:#1b2c3a;--toast-ink:#eef3f7;--toast-muted:#a9b6c1;--toast-border:rgba(255,255,255,.1)}
 #toast-wrap,#registration-toast-wrap{position:fixed;top:calc(var(--header-h,56px) + 1rem);right:1.25rem;left:auto;bottom:auto;transform:none;z-index:100200;display:flex;flex-direction:column;gap:.5rem;width:min(360px,calc(100vw - 2rem));pointer-events:none}
 #registration-toast-wrap{align-items:stretch}
 #toast-wrap .toast,#registration-toast-wrap .toast{position:relative;overflow:hidden;display:flex;align-items:flex-start;gap:.7rem;width:100%;max-width:none;padding:.65rem .6rem .7rem .75rem;border-radius:12px;background:var(--toast-surface);color:var(--toast-ink);border:1px solid var(--toast-border);border-left:4px solid var(--toast-accent,var(--primary));box-shadow:0 10px 26px rgba(10,25,40,.16),0 2px 6px rgba(10,25,40,.07);backdrop-filter:none;-webkit-backdrop-filter:none;font-size:.82rem;pointer-events:none;animation:toastIn .26s cubic-bezier(.2,.8,.3,1);transition:opacity .2s,transform .2s}
@@ -1501,6 +1501,27 @@ select:disabled::-ms-expand{display:none}
 /* Dark theme: the primary button's lightest gradient stop keeps white text above 4.5:1. */
 [data-theme="dark"] .btn-primary{background:linear-gradient(150deg,#1a7aab,#0d5a80)}
 [data-theme="dark"] .btn-primary:hover{background:linear-gradient(150deg,#1679aa,#0b5478)}
+/* Dark theme: small labels and counts that sit on tinted or bright surfaces. */
+[data-theme="dark"] .btn-info{color:#7cc7ef}
+[data-theme="dark"] :is(#attn-count,#notif-count,.nav-badge-new){color:#ffa3a3!important}
+[data-theme="dark"] .he-cat{color:color-mix(in srgb,var(--cat,var(--primary)) 50%,#fff)}
+[data-theme="dark"] :is(.appt-view.active .appt-view-count,.audit-chip.active span,.he-topic.active:not([style]) span){background:rgba(255,255,255,.25);color:var(--on-primary)}
+/* Dark theme: clinical labels. Their fixed light-theme reds, browns, greens and blues are too dark here. */
+[data-theme="dark"] .triage-chip{background:var(--surface-solid-raised)}
+[data-theme="dark"] :is(.tv-flag.cold,.triage-chip.flagged.cold,.triage-box.flagged.cold small){color:var(--info)}
+[data-theme="dark"] :is(.tv-flag.stage1,.triage-chip.flagged.stage1,.triage-box.flagged.stage1 small){color:var(--coral)}
+[data-theme="dark"] :is(.triage-chip,.triage-box).flagged.cold{border-color:var(--info)}
+[data-theme="dark"] :is(.triage-chip,.triage-box).flagged.stage1{border-color:var(--coral)}
+[data-theme="dark"] .dhh-alerts:not(.ok){border-color:var(--danger-border);background:var(--danger-bg)}
+[data-theme="dark"] .dhh-alerts strong{color:#ffa3a3}
+[data-theme="dark"] .dhh-ans.yes{background:var(--warning-bg);color:var(--warning)}
+[data-theme="dark"] :is(.dr-tooth .tm-dental-tooth,.dr-mark-option:not(.dr-mark-check,.dr-mark-clear) b){color:#ff8a8a}
+[data-theme="dark"] .dr-tooth .tm-dental-tooth.coded{border-color:var(--danger);background:var(--danger-bg)}
+[data-theme="dark"] .dr-tooth .tm-dental-tooth.checked{color:var(--success);border-color:var(--success);background:var(--success-bg)}
+[data-theme="dark"] .dr-legend-check{color:var(--success)}
+/* Dark theme: white text needs the deeper blue; bright status dots need dark text. */
+[data-theme="dark"] .modern-calendar-day:is(.selected,.range-start,.range-end){background:linear-gradient(150deg,#1a7aab,#0d5a80)}
+[data-theme="dark"] :is(.pending-steps li.done .pending-dot,.cor-checklist li>span){color:var(--on-primary)}
 
 /* ===== Motion: small, purposeful feedback (turned off for people who prefer reduced motion) ===== */
 :root{--spring:cubic-bezier(.34,1.56,.64,1);--ease-out:cubic-bezier(.22,1,.36,1)}
@@ -1614,9 +1635,6 @@ td.cc-cell-more{display:none}
 /* Clickable rows lift a touch. */
 .dashboard-attn-item.clickable{transition:transform .18s var(--ease-out),background .15s}
 .dashboard-attn-item.clickable:hover{transform:translateY(-1px)}
-/* The theme switch spins as it flips. */
-#theme-toggle-btn i,.theme-toggle i{transition:transform .45s var(--spring)}
-#theme-toggle-btn:active i,.theme-toggle:active i{transform:rotate(180deg)}
 @media (prefers-reduced-motion:reduce){
   .notif-btn:hover .bi-bell,.notif-btn:focus-visible .bi-bell,.notif-btn.ringing .bi-bell,#notif-count.bump,#app-content.cc-page-enter>*{animation:none}
   .btn:active:not(:disabled),.nav-item-btn:hover i,.nav-item-btn:hover svg,.pd-item:hover,.he-related-item:hover,.notif-item:hover,.dashboard-attn-item.clickable:hover{transform:none}
@@ -1980,7 +1998,7 @@ input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
 /* Floating layers (dialogs, pop-up pickers, menus, panels) are solid, not see-through glass: browsers
    do not blur what is behind a layer opened inside another one, so the content underneath showed through. */
 :root{--surface-solid:#f2f4f7;--surface-solid-raised:#ffffff}
-[data-theme="dark"]{--surface-solid:#1c2027;--surface-solid-raised:#242932}
+[data-theme="dark"]{--surface-solid:#172633;--surface-solid-raised:#20323f}
 @media screen{.modal,.notif-panel,#ai-panel,.dr-mark-picker,.row-menu-list,.fi-saved-menu{background:var(--surface-solid)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 .dr-mark-picker .dr-mark-option{background:var(--surface-solid-raised)}
 .dr-mark-picker .dr-mark-option.dr-mark-clear{background:transparent}

@@ -189,7 +189,6 @@ html {scrollbar-gutter:stable}
   #landing-navbar .landing-get-started,#landing-hero .landing-book-appointment {transition:none}
   #landing-navbar .landing-get-started:hover,#landing-hero .landing-book-appointment:hover {transform:none}
 }
-/* Public pages keep their light reference palette even when the signed-in workspace uses dark mode. */
 #landing-page .public-faq details,#landing-page .public-faq details[open] {background:#fff;border:1px solid #d2e0e9;box-shadow:0 4px 14px #244a600a;backdrop-filter:none}
 #landing-page .public-faq details:hover {background:#f4f9fc}
 #landing-page .public-faq summary {color:#14334c}
@@ -201,3 +200,35 @@ html {scrollbar-gutter:stable}
 #landing-navbar.auth-mode .landing-nav-login {display:none!important}
 @media(max-width:560px) {#landing-navbar .landing-nav-login {min-width:auto;height:32px;padding:0 .75rem;font-size:.75rem}
   #landing-navbar .landing-get-started {width:auto;min-width:auto;height:32px;padding:0 .85rem;font-size:.75rem}}
+
+/* Dark theme for the public pages: the same blue surfaces as the signed-in workspace. */
+[data-theme="dark"] #landing-page .landing-static-page {
+  --ink:#e8f1f7;
+  --ink-muted:#a9bdca;
+  --primary:#3fa9dd;
+  --primary-mid:#5cb8e6;
+  --primary-dark:#1d7fae;
+  background:radial-gradient(ellipse at bottom left,#0f3a3c 0,transparent 44%),radial-gradient(ellipse at top right,#16304d 0,transparent 50%),#0b1620;
+}
+[data-theme="dark"] #landing-page :is(.public-page-kicker,.public-achievement-kicker,.public-contact-card a) {color:#7cc7ef}
+[data-theme="dark"] #landing-page :is(.public-story-card,.public-info-panel,.public-contact-card,.public-rights-card,.public-team-card,.public-services-grid .feature-card) {background:#172633;border-color:#2f4757;box-shadow:0 10px 28px #00000040}
+[data-theme="dark"] #landing-page :is(.public-about-point,.landing-steps .step-item) {background:#20323f;border-color:#35505f}
+[data-theme="dark"] #landing-page :is(.public-guide-section,.public-hours-row,.public-bring-grid) {border-color:#2f4757}
+[data-theme="dark"] #landing-page .public-visit-step .num {border-color:#0b1620}
+[data-theme="dark"] #landing-page :is(.step-num,.public-visit-step .num,.public-team-avatar) {background:linear-gradient(145deg,#1a7aab,#0d5a80)}
+[data-theme="dark"] #landing-page .public-visit-steps::before {border-color:#3b7088}
+[data-theme="dark"] #landing-page :is(.public-dental-referral,.public-dental-referral>div) {border-color:#2f5a6b}
+[data-theme="dark"] #landing-page .public-achievement-card.photo-achievement {background:#172633;border-color:#2f4757}
+[data-theme="dark"] #landing-page .public-faq details,[data-theme="dark"] #landing-page .public-faq details[open] {background:#172633;border-color:#2f4757;box-shadow:none}
+[data-theme="dark"] #landing-page .public-faq details:hover {background:#20323f}
+[data-theme="dark"] #landing-page .public-faq summary {color:#e8f1f7}
+[data-theme="dark"] #landing-page .public-faq details p {color:#a9bdca}
+/* Smallest phones: the switch becomes a round button so the menu button stays on screen. */
+@media(max-width:380px) {
+  #landing-navbar {padding-inline:8px}
+  #landing-navbar .landing-nav-actions {gap:.2rem}
+  #landing-navbar .theme-switch {flex-basis:28px;width:28px}
+  #landing-navbar .theme-switch::before {inset:-8px 0}
+  #landing-navbar .theme-switch-knob {transform:none}
+  #landing-navbar :is(.landing-nav-login,.landing-get-started) {padding:0 .55rem!important}
+}

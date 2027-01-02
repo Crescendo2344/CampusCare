@@ -20,26 +20,20 @@ export function currentThemeOverride(){
   return appState.theme.campusThemeManualOverride;
 }
 
+// Keep the sidebar button and the public navbar switch, and the Appearance setting when it is open, in step with the theme.
 export function applyThemeIcons(){
   const dark=document.documentElement.getAttribute('data-theme')==='dark';
-  ['theme-icon-moon','auth-theme-icon-moon'].forEach(id=>{
-    const el=document.getElementById(id);
-    if(el)el.style.display=dark?'none':'';
-  });
-  ['theme-icon-sun','auth-theme-icon-sun'].forEach(id=>{
-    const el=document.getElementById(id);
-    if(el)el.style.display=dark?'':'none';
-  });
-
   const auto=!currentThemeOverride();
   ['theme-toggle-btn','auth-theme-toggle-btn'].forEach(id=>{
     const el=document.getElementById(id);
     if(!el)return;
+    el.setAttribute('aria-checked',String(dark));
     el.title=auto
       ? `Appearance follows local time (${dark?'Dark':'Light'} now). Click to switch to ${dark?'light':'dark'} mode.`
       : `${dark?'Dark':'Light'} mode is saved on this device. Click to switch to ${dark?'light':'dark'} mode.`;
-    el.setAttribute('aria-label',`Switch to ${dark?'light':'dark'} mode`);
   });
+  const setting=document.getElementById('acc-theme');
+  if(setting)setting.value=themePreference();
 }
 
 // A theme chosen with the toggle is remembered on this device and survives reloads and sign-outs.
@@ -61,7 +55,7 @@ export function setTheme(mode,{manual=false}={}){
 }
 
 // "auto" follows the time of day; "light" and "dark" are remembered on this device.
-export function themePreference(){return savedTheme()||'auto';}
+export function themePreference(){return currentThemeOverride()||'auto';}
 export function setThemePreference(preference){
   if(preference==='light'||preference==='dark'){setTheme(preference,{manual:true});return;}
   try{localStorage.removeItem(THEME_KEY);}catch(_){}
