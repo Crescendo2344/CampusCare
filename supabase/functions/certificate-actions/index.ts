@@ -161,10 +161,7 @@ Deno.serve(async(req)=>{
       const documentContent=clean(body.document_content,400000);
       const findings=clean(body.examination_findings,5000)||extractCertificateField(documentContent,"findings");
       const remarks=clean(body.remarks,5000)||extractCertificateField(documentContent,"remarks");
-      // The printed certificate is signed by hand (wet signature) after printing, so no e-signature is needed.
-      const signatureData=clean(body.signature_data,180000);
-      const saveSignature=Boolean(body.save_signature)&&Boolean(signatureData);
-
+      // The printed certificate is signed by hand (wet signature), so no e-signature is accepted.
       if(!certificateId||!findings||!documentContent)
         return json({error:"Findings and document content are required."},400);
 
@@ -182,15 +179,11 @@ Deno.serve(async(req)=>{
       const {error}=await admin.from("medical_certificates")
         .update({
           certificate_no:certNo,examination_findings:findings,remarks:remarks||null,
-          document_content:documentContent,signature_url:signatureData||null,status:"Issued",
+          document_content:documentContent,signature_url:null,status:"Issued",
           issued_at:now,signed_by:actor.user_id,signed_at:now,updated_at:now
         })
         .eq("certificate_id",certificateId);
       if(error)throw error;
-
-      if(saveSignature){
-        await admin.from("users").update({saved_signature_data:signatureData}).eq("user_id",actor.user_id);
-      }
 
       const patient=await getPatientUser(existing.patient_id);
       if(patient){

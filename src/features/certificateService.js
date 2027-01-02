@@ -11,11 +11,10 @@ import {showConfirmDialog,toast,toastWithUndo} from './theme.js';
 import {persistDB} from './persistence.js';
 import {getPatientById,getUserById} from './documentScanner.js';
 import {viewPatient} from './patientForm.js';
-import {PERMANENT_TEETH,PRIMARY_TEETH,dentalChartTableHtml,inlineSvgsAsImages} from '../shared/dental-chart.js';
+import {PERMANENT_TEETH,PRIMARY_TEETH,dentalChartTableHtml,inlineSvgsAsImages,redrawToothIcons} from '../shared/dental-chart.js';
 import {openAddTreatmentModalPt} from './treatmentForm.js';
 import {loadJsPDF} from './settingsAndCertificates.js';
 import {paginate,pagerHtml} from '../ui/pager.js';
-import {openSignaturePad,signatureFor} from './eSignature.js';
 import {bindAction,certificateData,createCertificateService} from '../dependencies.js';
 import * as purposeData from '../domain/certificate-purpose.js';
 import {accomplishmentText,dentalHistorySummary} from '../domain/dental-certificate.js';
@@ -114,7 +113,23 @@ export function normalizeCertificateDocumentMetadata(r,html=''){
   const sigEl=shell.querySelector('#cert-signature-img');
   if(sigEl&&r?.signatureData&&!String(sigEl.getAttribute('src')||'').startsWith('data:')){sigEl.setAttribute('src',r.signatureData);sigEl.style.display='';}
 
+  redrawToothIcons(shell);
+  joinContactLine(shell);
+
   return shell.innerHTML;
+}
+
+// Dental certificates saved earlier had Cel No. on the course line; it belongs with ID No. and Messenger.
+function joinContactLine(shell){
+  const [,course,ids]=shell.querySelector('.dc-doc:not(.mc-doc) .dc-info')?.children||[];
+  if(!ids?.textContent.trim().startsWith('ID No.'))return;
+  let part=course.lastElementChild;
+  const label=part?.previousSibling;
+  if(part?.classList.contains('dc-fill')&&label?.textContent.includes('Cel No.:')){
+    label.textContent=label.textContent.replace('Cel No.:','');
+    const span=document.createElement('span');span.style.whiteSpace='nowrap';span.append('Cel No.: ',part);part=span;
+  }
+  if(part?.textContent.trim().startsWith('Cel No.:'))ids.prepend(part,' ');
 }
 
 // What is saved as the certificate's document: the signature image is left out (it is saved on its own and
@@ -170,7 +185,7 @@ export function buildCertificateDocument(r,doctorId,findings,remarks,signature='
   const doctorName=`Dr. ${((doctor.fname||'')+' '+(doctor.lname||'')).trim()}`;
   return `<div class="dc-doc">${letterheadTop('Dental Clinic')}
     <div class="dc-title">DENTAL CERTIFICATE</div>
-    <div class="dc-info"><div>Name: ${certFill(f.name,150)} Age: ${certFill(f.age,30)} Date: ${certFill(fmtDate(certDate),80,'cert-date-display')} </div><div>Course &amp; Major: ${certFill(f.course,100)} Yr. &amp; Section: ${certFill(f.yearSection,40)} Cel No.: ${certFill(f.contact,70)}</div><div>ID No.: ${certFill(f.idNo,100)} Messenger Account: ${certFill(f.messenger,200)}</div></div>
+    <div class="dc-info"><div>Name: ${certFill(f.name,150)} Age: ${certFill(f.age,30)} Date: ${certFill(fmtDate(certDate),80,'cert-date-display')} </div><div>Course &amp; Major: ${certFill(f.course,100)} Yr. &amp; Section: ${certFill(f.yearSection,40)}</div><div><span style="white-space:nowrap">Cel No.: ${certFill(f.contact,70)}</span> <span style="white-space:nowrap">ID No.: ${certFill(f.idNo,60)}</span> Messenger Account: ${certFill(f.messenger,130)}</div></div>
     ${toothBlockHtml(TOOTH_ROWS[0],dental.odontogram)}
     ${toothBlockHtml(TOOTH_ROWS[1],dental.odontogram)}
     <div class="dc-bottom"><div class="dc-oral"><div class="dc-label">ORAL HEALTH RECORD</div><div class="dc-gapline">Check:</div>
@@ -425,20 +440,15 @@ export function openCertificateEditor(id,draft=null){
     :buildMedicalCertificateDocument(rec,doctor.id,findings,remarks,'')));
   appState.certificateService.certEditing={id:r.id,patientId:r.patientId,treatmentId:r.treatmentId||null,purpose:r.purpose,details:r.details||''};
   // The document comes from the recorded visit and is reviewed, not edited: a correction is made in
-  // the visit record. The doctor's saved e-signature is placed on it; they can draw a new one, or
-  // leave it off and sign the printed copy by hand.
-  appState.certificateService.certDraftSignature=signatureFor(doctor.id);
-  appState.certificateService.certSaveSignature=false;
+  // the visit record. It is signed by hand after printing.
   openModal(`<div class="modal modal-xl" style="max-width:980px">
     <div class="modal-header"><div><h3>${r.id?`${certificateLabel(kind)} draft`:`Review ${certificateLabel(kind).toLowerCase()}`}</h3><div class="text-muted">Step 2 of 2 · ${pt?escapeHtml(pt.fname+' '+pt.lname):'Unknown patient'} · ${escapeHtml(r.purpose)}${visit?` · visit of ${escapeHtml(fmtDate(visit.date))}`:''}</div></div><button class="close-btn" ${bindAction('click',()=>closeAllModals())}>✕</button></div>
     <div class="modal-body">
       <input id="ic-doctor" type="hidden" value="${doctor.id}">
       <div class="cert-page-wrap"><div class="cert-paper cert-review" id="cert-editor" aria-label="Certificate preview">${documentHtml}</div></div>
-      <div class="cert-sign-bar" id="cert-sign-bar"></div>
     </div>
     <div class="modal-footer"><button class="btn" ${bindAction('click',()=>saveCertificateDraft())}>Save draft</button><button class="btn btn-success" ${bindAction('click',()=>signCert())}><i class="bi bi-printer" aria-hidden="true"></i> Issue &amp; print</button></div>
   </div>`);
-  renderCertSignBar();
 }
 
 // Dental records take priority for the Accomplishment and Recommendation; a record with no operations still reads as a finding.
@@ -602,26 +612,6 @@ export function sanitizeCertHtml(html){
 
 // Issuing saves the draft, assigns the certificate number and prints it for the wet signature.
 
-// The signature on the certificate: the saved e-signature, a newly drawn one, or none (signed by hand).
-function setCertSignature(data){
-  appState.certificateService.certDraftSignature=data||'';
-  const img=document.getElementById('cert-signature-img');
-  if(img){img.src=data||'';img.style.display=data?'':'none';}
-  renderCertSignBar();
-}
-function renderCertSignBar(){
-  const bar=document.getElementById('cert-sign-bar');if(!bar)return;
-  const sig=appState.certificateService.certDraftSignature,saved=signatureFor(appState.auth.currentUser?.id);
-  bar.innerHTML=`<strong>E-signature</strong>${sig?`<img src="${escapeHtml(sig)}" alt="Signature on this certificate">`:'<span class="text-muted">None. Sign the printed copy by hand.</span>'}
-    <button type="button" class="btn btn-xs" ${bindAction('click',()=>openSignaturePad({title:'Sign this certificate',confirmLabel:'Use signature',
-      note:'It is placed above your name. It is also saved as your e-signature for the next certificates.',
-      onSave:data=>{appState.certificateService.certSaveSignature=true;setCertSignature(data);}}))}><i class="bi bi-pen" aria-hidden="true"></i> Draw ${sig?'a new one':'signature'}</button>
-    ${!sig&&saved?`<button type="button" class="btn btn-xs" ${bindAction('click',()=>{appState.certificateService.certSaveSignature=false;setCertSignature(saved);})}>Use my e-signature</button>`:''}
-    ${sig?`<button type="button" class="btn btn-xs" ${bindAction('click',()=>setCertSignature(''))}>Remove</button>`:''}`;
-  const img=document.getElementById('cert-signature-img');
-  if(img){img.src=sig||'';img.style.display=sig?'':'none';}
-}
-
 export async function signCert(){
   if(!isDoctor())return;
   const findings=readCertificateDocumentField('findings');
@@ -636,18 +626,15 @@ export async function signCert(){
     const recommendations=readCertificateDocumentField('remarks');
     let issuedNo=certNo;
     if(r._realSupabase){
-      const signature=appState.certificateService.certDraftSignature||'';
-      const result=await certificateAction({action:'sign',certificate_id:r.dbCertificateId,examination_findings:findings,remarks:recommendations,document_content:finalHtml,
-        ...(signature?{signature_data:signature,save_signature:Boolean(appState.certificateService.certSaveSignature)}:{})});
-      if(signature&&appState.certificateService.certSaveSignature){appState.auth.currentUser.savedSignature=signature;}
+      const result=await certificateAction({action:'sign',certificate_id:r.dbCertificateId,examination_findings:findings,remarks:recommendations,document_content:finalHtml});
       issuedNo=result.certificate_no||certNo;
       await syncRealCertificates();
     }else{
-      Object.assign(r,{certNo,issuedAt,findings,recommendations,signatureData:appState.certificateService.certDraftSignature||'',documentHtml:finalHtml,status:'Issued',issuedById:appState.auth.currentUser.id,signedById:appState.auth.currentUser.id,signedAt:issuedAt});
+      Object.assign(r,{certNo,issuedAt,findings,recommendations,signatureData:'',documentHtml:finalHtml,status:'Issued',issuedById:appState.auth.currentUser.id,signedById:appState.auth.currentUser.id,signedAt:issuedAt});
       persistDB();
     }
     closeAllModals();
-    toast(appState.certificateService.certDraftSignature?`Certificate ${issuedNo} issued with your e-signature.`:`Certificate ${issuedNo} issued. Sign the printed copy before releasing it.`,'success');
+    toast(`Certificate ${issuedNo} issued. Sign the printed copy before releasing it.`,'success');
     await renderCertRequests('Issued');
     const issued=certificateRecords().find(x=>x.id===r.id||(r.dbCertificateId&&x.dbCertificateId===r.dbCertificateId));
     if(issued)printCertificate(issued.id);
@@ -746,7 +733,6 @@ export async function downloadCertPdf(id){
 // Run side effects only after every feature's function exports are available.
 export function initializeFeature(){
   appState.certificateService.CERT_PURPOSES=purposeData.CERTIFICATE_PURPOSES;
-  appState.certificateService.certDraftSignature='';
   appState.certificateService.certSignatureDrawing=false;
   appState.certificateService.certSignatureLastPoint=null;
 }

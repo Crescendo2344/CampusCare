@@ -14,7 +14,6 @@ import {docName} from './displayNames.js';
 import {closeAllModals,openModal} from './modals.js';
 import {collectDentalRecordForm,dentalRecordFormHtml} from './patientForm.js';
 import {blankHealthHistoryPages,fillHealthHistorySlots,healthHistoryForAppointment,healthHistoryPrintPages,healthHistorySlotHtml} from './dentalHealthHistory.js';
-import {signatureFor} from './eSignature.js';
 import {patientAvatarHtml} from './patientManagement.js';
 import {campusDateFieldHtml} from './datePicker.js';
 import {auditLog} from './auditAndBackups.js';
@@ -481,8 +480,7 @@ export function dentalRecordSheetData(t){
     workStatus:d.workStatus||'',
     recommendation:d.recommendation||'',
     dentistName:d.dentistName||docName(doctor)||'',
-    dentistTitle:'Dentist',
-    dentistSignature:signatureFor(t.doctorId)
+    dentistTitle:'Dentist'
   };
 }
 
@@ -495,7 +493,7 @@ export function dentalTreatmentRows(t){
     const ops=(x.dentalRecord?.accomplishment||[]).filter(op=>op?.tooth_no||op?.nature).map(op=>[op.tooth_no?`#${op.tooth_no}`:'',op.nature].filter(Boolean).join(' '));
     const remarks=[ops.join(', '),x.diagnosis,x.notes].map(v=>String(v||'').trim()).filter(Boolean);
     const doctor=getUserById(x.doctorId)||{};
-    return {date:fmtDate(x.date),remarks:[...new Set(remarks)].join(' — ')||'Dental consultation',signature:signatureFor(x.doctorId),dentistName:doctor.fname?docName(doctor):''};
+    return {date:fmtDate(x.date),remarks:[...new Set(remarks)].join(' — ')||'Dental consultation',dentistName:doctor.fname?docName(doctor):''};
   });
 }
 

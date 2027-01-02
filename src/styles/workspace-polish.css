@@ -1988,15 +1988,6 @@ input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
 .dr-mark-picker .dr-mark-option.dr-mark-check{background:color-mix(in srgb,#22c55e 12%,var(--surface-solid-raised))}
 .dr-mark-picker .dr-mark-option.active{background:color-mix(in srgb,var(--primary) 22%,var(--surface-solid-raised))}
 
-/* E-signature: drawing pad */
-.sig-modal{max-width:640px}
-.sig-note{margin:0 0 .6rem;font-size:.85rem}
-.sig-pad{position:relative;border:1px dashed var(--line);border-radius:12px;background:#fff;overflow:hidden}
-.sig-pad canvas{display:block;width:100%;height:auto;aspect-ratio:3/1;touch-action:none;cursor:crosshair}
-.sig-line{position:absolute;left:8%;right:8%;bottom:24%;border-bottom:1px solid #b8c2cc;pointer-events:none}
-.cert-sign-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin-top:.8rem;padding:.6rem .8rem;border:1px solid var(--line);border-radius:12px}
-.cert-sign-bar img{max-height:44px;background:#fff;border-radius:6px;padding:2px 6px}
-
 /* Dental record form: accomplishment table head and work status */
 .dr-op-head{display:grid;grid-template-columns:90px 1fr 32px;gap:.4rem;font-size:.72rem;font-weight:700;color:var(--ink-muted);margin-bottom:.25rem}
 

@@ -2570,6 +2570,23 @@ tbody tr:hover td{background:var(--overlay)}
 /* Fresh signature on certificates. */
 .cert-sign-card{padding:.85rem}.cert-sign-card .cert-sign-actions{margin-top:.45rem}
 .cert-paper .mc-doc p [data-cert-field]{display:inline;min-width:0;padding:0}
+/* Dental certificate page margins: 1in left and right, 1/2in top and bottom (96px = 1in). */
+.cert-paper:has(.dc-doc:not(.mc-doc)){padding:48px 96px}
+.cert-paper .dc-doc:not(.mc-doc) .dc-head{width:86%}
+.cert-paper .dc-doc:not(.mc-doc) .dc-title{margin:20px 0 18px}
+.cert-paper .dc-doc:not(.mc-doc) .dc-chart:not(.dc-primary){width:100%!important}
+.cert-paper .dc-doc:not(.mc-doc){min-height:1026px}
+.cert-paper .dc-doc:not(.mc-doc) .dc-chart{margin-bottom:16px}
+.cert-paper .dc-doc:not(.mc-doc) .cert-signature-area{margin-top:auto;padding-top:28px;margin-bottom:12px}
+.cert-paper .dc-doc:not(.mc-doc) .dc-foot{margin-top:0}
+.cert-paper .dc-doc:not(.mc-doc) .dc-info{margin-bottom:24px}
+.cert-paper .dc-doc:not(.mc-doc) .dc-info>div{row-gap:9px;margin-bottom:9px}
+.cert-paper .dc-doc:not(.mc-doc) .dc-info .dc-fill{margin-right:16px}
+.cert-paper .dc-doc:not(.mc-doc) .dc-chart .dc-pics td:nth-child(8),.cert-paper .dc-doc:not(.mc-doc) .dc-chart.dc-primary .dc-pics td:nth-child(5){border-right:1px solid #111!important}
+.cert-paper .dc-doc:not(.mc-doc) .dc-chart.dc-primary .dc-pics td:nth-child(8){border-right:0!important}
+.cert-paper .dc-doc:not(.mc-doc) .dc-chart .dc-pics+.dc-pics td{border-bottom:1px solid #111!important}
+.cert-paper .dc-doc:not(.mc-doc) .dc-bottom{margin-top:20px}
+.cert-paper .dc-doc:not(.mc-doc) .dc-sides td{padding-left:20px;padding-right:20px}
 /* The CTU letterhead is a layout table; app table styles must not draw borders, stripes or full width on it. */
 table.ctu-lh-head{width:auto!important;border:0!important;background:none!important;margin-left:auto!important;margin-right:auto!important}
 table.ctu-lh-head tr,table.ctu-lh-head td{border:0!important;background:none!important;box-shadow:none!important}

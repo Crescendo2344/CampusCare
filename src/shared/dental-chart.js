@@ -78,7 +78,7 @@ export function dentalChartTableHtml([upper,lower],odontogram={},{width=672,cell
   const box='border:1px solid #111;height:22px;padding:0;text-align:center;vertical-align:middle';
   const mark=n=>{const value=toothMark(odontogram,n);return `<td class="dc-code ${value===TOOTH_CHECK?'dc-check':'dc-mark'}" data-tooth="${n}" style="${box};font:700 11px Arial,sans-serif;color:${value===TOOTH_CHECK?'#15803d':'#b00020'}">${esc(value)}</td>`;};
   const num=n=>`<td class="dc-num" style="${box};font:10px Arial,sans-serif">${n}</td>`;
-  const pic=(n,i,list)=>`<td class="dc-icon" style="padding:1px 0;text-align:center;${i===0?'border-left:1px solid #111;':''}${i===list.length-1?'border-right:1px solid #111;':''}">${toothIconSvg(toothSides(odontogram,n),cell)}</td>`;
+  const pic=(n,i,list)=>`<td class="dc-icon" data-sides="${toothSides(odontogram,n).join(',')}" style="padding:1px 0;text-align:center;${i===0?'border-left:1px solid #111;':''}${i===list.length-1?'border-right:1px solid #111;':''}">${toothIconSvg(toothSides(odontogram,n),cell)}</td>`;
   const half=upper.length/2;
   return `<table class="${className}${upper.length<16?' dc-primary':''}" contenteditable="false" style="width:${width}px;border-collapse:collapse;table-layout:fixed;margin:0 auto"><tbody>
     <tr>${upper.map(mark).join('')}</tr><tr>${upper.map(num).join('')}</tr>
@@ -86,6 +86,12 @@ export function dentalChartTableHtml([upper,lower],odontogram={},{width=672,cell
     <tr>${lower.map(num).join('')}</tr><tr>${lower.map(mark).join('')}</tr>
     <tr class="dc-sides"><td colspan="${half}" style="text-align:left;font:10px Arial,sans-serif;padding-top:3px">LEFT</td><td colspan="${half}" style="text-align:right;font:10px Arial,sans-serif;padding-top:3px">RIGHT</td></tr>
   </tbody></table>`;
+}
+
+// Saved certificates are cleaned of SVG, so the tooth pictures are redrawn when one is shown.
+export function redrawToothIcons(root){
+  for(const cell of root.querySelectorAll('.dc-chart td.dc-icon'))cell.innerHTML=toothIconSvg(String(cell.getAttribute('data-sides')||'').split(','));
+  return root;
 }
 
 // PDF renderers (html2canvas) draw inline SVG unreliably; before a PDF is made, each tooth picture is
