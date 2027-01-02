@@ -58,8 +58,8 @@ export function syncPatientFormType(){
   }
   const session=document.getElementById('pm-session-group');
   if(session)session.hidden=type!=='Student';
-  for(const id of ['pm-year-group','pm-course-group','pm-major-group']){const group=document.getElementById(id);if(group)group.hidden=type!=='Student';}
-  for(const id of ['pm-idno','pm-college','pm-class-session'])validateRegistrationField(id,false);
+  for(const id of ['pm-year-group','pm-major-group']){const group=document.getElementById(id);if(group)group.hidden=type!=='Student';}
+  for(const id of ['pm-idno','pm-college','pm-class-session','pm-course'])validateRegistrationField(id,false);
 }
 
 export function openPatientModal(id=null){
@@ -114,21 +114,19 @@ export function openPatientModal(id=null){
         <div class="form-row">
           ${field('pm-ptype','Person Type',`<select id="pm-ptype" ${bindAction('change',()=>syncPatientFormType())}>${options([['Student'],['Teaching Personnel'],['Non-Teaching Personnel']],type)}</select>`,{required:true})}
           ${field('pm-college','College',`<select id="pm-college" ${live()}></select>`,{required:true})}
+        </div>
+        <div class="form-row">
           ${field('pm-idno','Student ID No.',`<input id="pm-idno" inputmode="numeric" autocomplete="off" value="${escapeHtml(pt?.idNo||'')}" ${pt?.idNo?`data-original="${escapeHtml(pt.idNo)}"`:''} ${live('digits')}>`,{required:true,hint:'Student ID numbers have exactly 7 digits.'})}
-          <div class="form-group" id="pm-session-group">
-            <label for="pm-class-session">Class Session <span class="required">*</span></label>
-            <select id="pm-class-session" ${live()}>${options([['Morning'],['Evening']],['Morning','Evening'].includes(pt?.classSession)?pt.classSession:'','Select session')}</select>
-            <p class="registration-field-error" id="pm-class-session-error" aria-live="polite" hidden></p>
-          </div>
+          ${field('pm-class-session','Class Session',`<select id="pm-class-session" ${live()}>${options([['Morning'],['Evening']],['Morning','Evening'].includes(pt?.classSession)?pt.classSession:'','Select session')}</select>`,{required:true})}
+        </div>
+        <div class="form-row">
           <div class="form-group" id="pm-year-group">
             <label for="pm-year">Year Level</label>
             <select id="pm-year"><option value="">Select year</option>${YEAR_LEVELS.map(([n,label])=>`<option value="${n}" ${Number(pt?.yearLevel)===n?'selected':''}>${label}</option>`).join('')}</select>
           </div>
-          <div class="form-group" id="pm-course-group">
-            <label for="pm-course">Course <span class="required">*</span></label>
-            <input id="pm-course" maxlength="120" autocomplete="off" placeholder="e.g. BS Information Technology" value="${escapeHtml(pt?.course||'')}" ${live()}>
-            <p class="registration-field-error" id="pm-course-error" aria-live="polite" hidden></p>
-          </div>
+          ${field('pm-course','Course',`<input id="pm-course" maxlength="120" autocomplete="off" placeholder="e.g. BS Information Technology" value="${escapeHtml(pt?.course||'')}" ${live()}>`,{required:true})}
+        </div>
+        <div class="form-row">
           <div class="form-group" id="pm-major-group">
             <label for="pm-major">Major</label>
             <input id="pm-major" maxlength="120" autocomplete="off" placeholder="If any, e.g. Automotive" value="${escapeHtml(pt?.major||'')}">
