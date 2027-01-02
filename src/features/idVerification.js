@@ -85,13 +85,8 @@ export async function handleRegistrationIdUpload(input,side,scope=activeVerifica
     const dataUrl=await readFileAsDataURL(file),result=await inspectIdPhoto(dataUrl);
     openLayeredModal(`<div class="modal selfie-modal"><div class="modal-header"><h3>Review ID ${side==='front'?'Front':'Back'}</h3><button class="close-btn" ${bindAction('click',()=>closeLayeredModal())}>✕</button></div>
       <div class="modal-body"><img class="id-upload-review" src="${dataUrl}" alt="Uploaded ID ${side}"><p role="status" style="margin-top:.8rem;text-align:center">${result.ready?'The ID framing looks clear. Check the correct side and readable details before continuing.':result.message+'. Retake or choose a clearer photo if needed.'}</p><p class="form-note">Student or Employee ID only. Staff will check the actual document and both sides.</p></div>
-      <div class="modal-footer"><button class="btn" ${bindAction('click',()=>closeLayeredModal())}>Choose another photo</button><button class="btn btn-primary" ${bindAction('click',()=>{if(saveRegistrationId(side,dataUrl,file,scope)){closeLayeredModal();if(side==='front')promptForUploadedBack(scope);else toast('Both ID sides saved for clinic review.','success');}})}>Use ${side==='front'?'Front':'Back'} Photo</button></div></div>`,scope!=='r');
+      <div class="modal-footer"><button class="btn" ${bindAction('click',()=>closeLayeredModal())}>Choose another photo</button><button class="btn btn-primary" ${bindAction('click',()=>{if(saveRegistrationId(side,dataUrl,file,scope)){closeLayeredModal();toast(side==='front'?'Front saved. Now add the back of the same ID.':'Both ID sides saved for clinic review.','success');}})}>Use ${side==='front'?'Front':'Back'} Photo</button></div></div>`,scope!=='r');
   }catch(error){toast(error?.message||'Unable to read that ID photo.','error');}
-}
-
-// Uploads follow the same front-then-back sequence as guided camera captures.
-function promptForUploadedBack(scope){
-  openLayeredModal(`<div class="modal selfie-modal"><div class="modal-header"><h3>Front saved — add the back</h3></div><div class="modal-body"><p>Now upload the back of the same Student or Employee ID. You can also photograph it from the ${scope==='r'?'registration':'patient'} form.</p></div><div class="modal-footer"><button class="btn" ${bindAction('click',()=>closeLayeredModal())}>Back to ${scope==='r'?'registration':'the form'}</button><button class="btn btn-primary" ${bindAction('click',()=>{closeLayeredModal();el(scope,'id-back-file')?.click();})}>Upload Back</button></div></div>`,scope!=='r');
 }
 
 // Selfie + front/back ID steps for forms rendered from JavaScript (the static public form has the same markup).

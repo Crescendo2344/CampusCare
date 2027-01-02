@@ -423,8 +423,7 @@ try{
     });
     await page.locator('#r-id-file').setInputFiles({name:'front.png',mimeType:'image/png',buffer:Buffer.from(front,'base64')});
     await page.getByRole('button',{name:'Use Front Photo',exact:true}).click();
-    await page.getByText('Front saved — add the back',{exact:true}).waitFor();
-    await page.locator('#active-modal').getByRole('button',{name:'Back to registration',exact:true}).click();
+    await page.getByText('Front saved. Now add the back of the same ID.',{exact:true}).waitFor();
     assert.equal(await page.locator('.registration-id-panel').count(),1,'Only one ID panel should occupy the form');
     await page.getByText('Step 2 of 2 — Back of ID',{exact:true}).waitFor();
     assert.equal(await page.locator('#r-id-preview img').count(),0,'The back step should request a new image');
