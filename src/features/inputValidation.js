@@ -91,6 +91,7 @@ const registrationFieldRules={
   'pm-birth':()=>birthDateValidationError(value('pm-birth'),appState.clinicInformation.TODAY),
   'pm-gender':()=>value('pm-gender')?'':'Select the patient\'s sex.',
   'pm-class-session':()=>value('pm-ptype')==='Student'&&!value('pm-class-session')?'Select the student\'s class session.':'',
+  'pm-course':()=>value('pm-ptype')==='Student'&&!value('pm-course').trim()?'Enter the student\'s course.':'',
   'pm-contact':()=>contactValidationError(value('pm-contact')),
   'pm-height':()=>rangeError('pm-height',40,260,'Height must be between 40 and 260 cm.'),
   'pm-weight':()=>rangeError('pm-weight',1,500,'Weight must be between 1 and 500 kg.'),
@@ -181,7 +182,7 @@ export function resetRegistrationFieldErrors(prefix='r-'){
 }
 
 // Server field names (from field_errors) mapped to the patient form controls.
-export const PATIENT_FORM_SERVER_FIELDS={first_name:'pm-fname',last_name:'pm-lname',username:'pm-username',email:'pm-email',contact_number:'pm-contact',college:'pm-college',id_number:'pm-idno',birth_date:'pm-birth',sex:'pm-gender',class_session:'pm-class-session'};
+export const PATIENT_FORM_SERVER_FIELDS={first_name:'pm-fname',last_name:'pm-lname',username:'pm-username',email:'pm-email',contact_number:'pm-contact',college:'pm-college',id_number:'pm-idno',birth_date:'pm-birth',sex:'pm-gender',class_session:'pm-class-session',course:'pm-course'};
 
 export function getSemester(date){return formatters.getSemester(date,appState.data.DB?.settings||{});}
 export function currentSemester(){return getSemester(appState.clinicInformation.TODAY);}

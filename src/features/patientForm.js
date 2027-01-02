@@ -125,8 +125,9 @@ export function openPatientModal(id=null){
             <select id="pm-year"><option value="">Select year</option>${YEAR_LEVELS.map(([n,label])=>`<option value="${n}" ${Number(pt?.yearLevel)===n?'selected':''}>${label}</option>`).join('')}</select>
           </div>
           <div class="form-group" id="pm-course-group">
-            <label for="pm-course">Course</label>
-            <input id="pm-course" maxlength="120" autocomplete="off" placeholder="e.g. BS Information Technology" value="${escapeHtml(pt?.course||'')}">
+            <label for="pm-course">Course <span class="required">*</span></label>
+            <input id="pm-course" maxlength="120" autocomplete="off" placeholder="e.g. BS Information Technology" value="${escapeHtml(pt?.course||'')}" ${live()}>
+            <p class="registration-field-error" id="pm-course-error" aria-live="polite" hidden></p>
           </div>
           <div class="form-group" id="pm-major-group">
             <label for="pm-major">Major</label>
