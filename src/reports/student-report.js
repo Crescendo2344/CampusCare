@@ -12,7 +12,7 @@ const choices=(id,label,values)=>`<div class="form-group"><label for="${id}">${l
 export function studentFilterMarkup(){
   const clinic=staffClinicOf(state.auth.currentUser);
   return `<fieldset id="student-report-filters" hidden style="border:0;margin-top:1rem"><legend>Combine student filters</legend><div class="form-row">
-    ${choices('rpt-session','Class session',[['','All sessions'],['Morning','Morning'],['Evening','Evening'],['Unknown','Not recorded']])}
+    ${choices('rpt-session','Program',[['','All programs'],['Morning','Morning'],['Evening','Evening'],['Unknown','Not recorded']])}
     ${clinic==='Medical Clinic'?'':choices('rpt-dental','Dental care',[['','All students'],['used','Availed recorded dental care'],['not','No recorded dental care'],['unknown','No linked patient record']])}
     ${clinic==='Dental Clinic'?'':choices('rpt-medical','Medical care',[['','Any medical use'],['used','Availed recorded medical care'],['not','No recorded medical care']])}
     ${choices('rpt-history','Service-use period',[['range','Selected date range'],['all','All history through end date']])}
@@ -66,7 +66,7 @@ export async function generateStudentReport(exportToolbar,download){
   const showDental=report.clinic!=='Medical Clinic',showMedical=report.clinic!=='Dental Clinic';
   const columnDefs=[
     ['ID','Student: ID No.',r=>r.idNumber||r.userId],['Name','Student: Name',r=>r.name],['College','School: College/Department',r=>r.college],
-    ['Class Session','School: Class Session',r=>r.classSession==='Unknown'?'Not recorded':r.classSession],['Sex','Profile: Sex',r=>r.sex],
+    ['Program','School: Program',r=>r.classSession==='Unknown'?'Not recorded':r.classSession],['Sex','Profile: Sex',r=>r.sex],
     ['Age','Profile: Age',r=>r.age??'Not recorded'],['Status','Account: Status',r=>r.status],['Verified','Account: Verified',r=>r.verified?'Yes':'No'],
     ['Registered','Account: Registered',r=>r.registered||'Not recorded'],
     ...(showDental?[['Dental Visits','Visits: Dental',r=>r.dentalVisits]]:[]),
@@ -80,7 +80,7 @@ export async function generateStudentReport(exportToolbar,download){
   state.reportCharts.lastReportTitle=`Student Coverage ${filters.from} to ${filters.to}`;
   const collegeColumns=[['college','College/Department','College'],['registered','Students: Registered','Registered'],
     ...(showDental?[['dentalUsed','Dental Care: Used','Dental used'],['dentalNotUsed','Dental Care: Not Recorded','No dental recorded']]:[]),
-    ['unknownCoverage','Coverage: No Linked Patient Record','Coverage unknown'],['morning','Class Session: Morning','Morning'],['evening','Class Session: Evening','Evening'],['unknownSession','Class Session: Not Recorded','Session unknown']];
+    ['unknownCoverage','Coverage: No Linked Patient Record','Coverage unknown'],['morning','Program: Morning','Morning'],['evening','Program: Evening','Evening'],['unknownSession','Program: Not Recorded','Program unknown']];
   // The college summary downloads as Excel, Word or PDF.
   const summarySource=()=>({title:`Student college summary ${filters.from} to ${filters.to}`,
     rows:report.colleges.map(c=>Object.fromEntries(collegeColumns.map(([k,label])=>[label,c[k]]))),
@@ -89,7 +89,7 @@ export async function generateStudentReport(exportToolbar,download){
   target.innerHTML=`<div class="card"><div class="card-header"><h3>Student Coverage &amp; Registration</h3></div>
     <p class="form-note">${escapeHtml(filters.history==='all'?'Service use: all recorded history through '+filters.to:'Service use: '+filters.from+' to '+filters.to)}. ${filters.registration==='range'?'New registrations in this range':'Accounts registered by the end date'}. College totals apply demographic filters before care-use filters.</p>
     <p class="form-note">Applied filters: ${escapeHtml(Object.entries(filters).filter(([,v])=>v!=='').map(([k,v])=>`${k}: ${v}`).join(' · '))}</p>
-    <div class="stats-grid">${[['Registered students in cohort',report.registered],['Matching students',report.matched],...(showDental?[['Availed dental care',report.dentalUsed],['No recorded dental care',report.dentalNotUsed]]:[]),['Class session not recorded',report.unknownSession],['No linked patient record',report.unknownCoverage]].map(([label,count])=>`<div class="stat-card"><div class="stat-val">${count}</div><div class="stat-lbl">${label}</div></div>`).join('')}</div>
+    <div class="stats-grid">${[['Registered students in cohort',report.registered],['Matching students',report.matched],...(showDental?[['Availed dental care',report.dentalUsed],['No recorded dental care',report.dentalNotUsed]]:[]),['Program not recorded',report.unknownSession],['No linked patient record',report.unknownCoverage]].map(([label,count])=>`<div class="stat-card"><div class="stat-val">${count}</div><div class="stat-lbl">${label}</div></div>`).join('')}</div>
     <h4>Registered students by college</h4><div class="table-wrap"><table><thead><tr>${[...collegeColumns.map(([,,label])=>label),...(showDental?['Dental coverage']:[])].map(k=>`<th>${k}</th>`).join('')}</tr></thead><tbody>${report.colleges.map(c=>`<tr>${collegeColumns.map(([k])=>`<td>${escapeHtml(c[k])}</td>`).join('')}${showDental?`<td>${c.registered?Math.round(c.dentalUsed/c.registered*100)+'%':'—'}</td>`:''}</tr>`).join('')}</tbody></table></div>
     ${exportButtonsHtml(summarySource,{label:'Download college summary'})}
     <h4 style="margin-top:1rem">Matching student list</h4><div class="table-wrap"><table><thead><tr>${columns.map(k=>`<th>${k}</th>`).join('')}</tr></thead><tbody>${screenRows.map(row=>`<tr>${columns.map(k=>`<td>${escapeHtml(row[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${!report.matched?'<p>No students match these filters.</p>':''}</div>${report.matched?exportToolbar():''}`;

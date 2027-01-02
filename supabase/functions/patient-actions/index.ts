@@ -122,6 +122,8 @@ Deno.serve(async(req)=>{
         address:clean(body.address,300)||null,
         emergency_contact_name:clean(body.emergency_contact_name,100)||null,
         emergency_contact_number:normalizedEmergency,
+        ...(body.emergency_contact_address===undefined?{}:{emergency_contact_address:clean(body.emergency_contact_address,300)||null}),
+        ...(body.emergency_contact_relationship===undefined?{}:{emergency_contact_relationship:clean(body.emergency_contact_relationship,50)||null}),
         blood_type:blood,
         height_cm:numberOrNull(body.height_cm,40,260),
         weight_kg:numberOrNull(body.weight_kg,1,500),
@@ -165,7 +167,7 @@ Deno.serve(async(req)=>{
       // Same field rules as public registration, reported per field.
       const manilaToday=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Manila"});
       const fieldErrors:Record<string,string>=registrationDetailErrors({first_name:first,last_name:last,username,email,contact_number:contactRaw,person_type:personType,college,id_number:idNumber,birth_date:birthDate,sex},manilaToday);
-      if(personType==="Student"&&!["Morning","Evening"].includes(classSession))fieldErrors.class_session="Select the student's class session.";
+      if(personType==="Student"&&!["Morning","Evening"].includes(classSession))fieldErrors.class_session="Select the student's program.";
       if(emergencyRaw&&!emergencyContact)fieldErrors.emergency_contact_number="Use 09 followed by 9 digits, or +63 followed by 10 digits starting with 9.";
       if(Object.keys(fieldErrors).length)return json({error:Object.values(fieldErrors)[0],field_errors:fieldErrors},400);
       if(!allowedBlood.includes(blood))return json({error:"Choose a valid blood type."},400);
@@ -346,13 +348,13 @@ Deno.serve(async(req)=>{
       const blood=clean(body.blood_type,20)||"Unknown";
       // Class session is recorded explicitly; omitted fields preserve existing clients.
       const classSession=body.class_session===undefined?undefined:clean(body.class_session,20)||null;
-      if(classSession&&!["Morning","Evening"].includes(classSession))return json({error:"Choose a valid class session."},400);
+      if(classSession&&!["Morning","Evening"].includes(classSession))return json({error:"Choose a valid program."},400);
 
       // Record edits follow the registration rules for the fields they change.
       const manilaToday=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Manila"});
       const fieldErrors:Record<string,string>=registrationDetailErrors({first_name:first,last_name:last,username:"placeholder",email:"placeholder@gmail.com",contact_number:contact,person_type:personType||"Student",college,id_number:idNumber,birth_date:birthDate,sex},manilaToday);
       if(classSession&&!["Morning","Evening"].includes(classSession))fieldErrors.class_session="Select Morning or Evening.";
-      if(personType==="Student"&&classSession===null)fieldErrors.class_session="Select the student's class session.";
+      if(personType==="Student"&&classSession===null)fieldErrors.class_session="Select the student's program.";
       if(Object.keys(fieldErrors).length)return json({error:Object.values(fieldErrors)[0],field_errors:fieldErrors},400);
       if(personType&&!allowedPerson.includes(personType))
         return json({error:"Choose a valid person type."},400);

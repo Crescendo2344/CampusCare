@@ -5,7 +5,7 @@ Staff and administrators can choose **Reports → Student Coverage & Registratio
 ## Filters
 
 - College, including actual directory values and unknown college.
-- Class session: Morning, Evening, Mixed/both, or Not recorded.
+- Program: Morning, Evening, Mixed/both, or Not recorded.
 - Dental care: recorded use, no recorded use, or no linked patient record.
 - Medical care: recorded use or no recorded use. Combine with dental for both, dental-only, medical-only, or neither.
 - Service-use period: selected range or all recorded history through the selected end date.
@@ -19,7 +19,7 @@ Registered students are unique **CampusCare student accounts**, not total univer
 
 A completed dental booking or a recorded dental treatment/chart counts as dental use. Pending/cancelled appointments do not. Linked appointment/treatment/chart evidence is deduplicated. No recorded dental care means no evidence in CampusCare for the selected service-use period; it does not prove a student never received dental care elsewhere. Accounts with no linked patient record are separate from known non-users.
 
-Class session is optional and stored on the patient record. Staff/administrators confirm it in **Patient Records → Edit → Student class session**; non-students do not retain a class session through the updated form. Existing records remain unclassified. The system never infers session from appointment times, student IDs, or college. Changes use the existing authorized patient-actions endpoint and audit path.
+Program is optional and stored on the patient record. Staff/administrators confirm it in **Patient Records → Edit → Student program**; non-students do not retain a program through the updated form. Existing records remain unclassified. The system never infers the program from appointment times, student IDs, or college. Changes use the existing authorized patient-actions endpoint and audit path.
 
 ## Exports and source completeness
 
@@ -29,4 +29,4 @@ The student-reports endpoint validates the current authenticated user against an
 
 ## Validation
 
-Synthetic tests cover deduplication, completed-versus-pending use, unknown classification/coverage, date/history/cohort distinctions, combined filters, archival scope, age boundaries, authentication/role rejection, pagination beyond 1,000 students, database failures, class-session validation/saving, and browser filters/downloads. Real clinical records were not changed to perform tests.
+Synthetic tests cover deduplication, completed-versus-pending use, unknown classification/coverage, date/history/cohort distinctions, combined filters, archival scope, age boundaries, authentication/role rejection, pagination beyond 1,000 students, database failures, program validation/saving, and browser filters/downloads. Real clinical records were not changed to perform tests.

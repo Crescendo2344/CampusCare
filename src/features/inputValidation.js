@@ -92,7 +92,7 @@ const registrationFieldRules={
   'pm-idno':()=>schoolIdValidationError(value('pm-idno').trim(),value('pm-ptype')||'Student'),
   'pm-birth':()=>birthDateValidationError(value('pm-birth'),appState.clinicInformation.TODAY),
   'pm-gender':()=>value('pm-gender')?'':'Select the patient\'s sex.',
-  'pm-class-session':()=>value('pm-ptype')==='Student'&&!value('pm-class-session')?'Select the student\'s class session.':'',
+  'pm-class-session':()=>value('pm-ptype')==='Student'&&!value('pm-class-session')?'Select the student\'s program.':'',
   'pm-course':()=>value('pm-ptype')==='Student'&&!value('pm-course').trim()?'Enter the student\'s course.':'',
   'pm-contact':()=>contactValidationError(value('pm-contact')),
   'pm-height':()=>rangeError('pm-height',40,260,'Height must be between 40 and 260 cm.'),

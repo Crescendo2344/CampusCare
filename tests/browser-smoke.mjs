@@ -1481,7 +1481,7 @@ try{
     await page.locator('#rpt-result').getByText('Evening Student',{exact:true}).waitFor();
     assert.equal(await page.locator('#rpt-result').getByText('Morning Student',{exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>window.__fixtureApp.state.reportCharts.lastReportRows.length),1);
-    assert.equal(await page.evaluate(()=>window.__fixtureApp.state.reportCharts.lastReportRows[0]['School: Class Session']),'Evening');
+    assert.equal(await page.evaluate(()=>window.__fixtureApp.state.reportCharts.lastReportRows[0]['School: Program']),'Evening');
     assert.equal(await page.locator('#rpt-result th',{hasText:'Dental'}).count(),0);
     await page.locator('#rpt-session').selectOption('');
     await page.getByRole('button',{name:'Generate Report',exact:true}).click();

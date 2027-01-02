@@ -1,5 +1,5 @@
 // accountSettings: imported feature APIs; state belongs to explicit application namespaces.
-import {profileStrengthCardHtml} from './profileStrength.js';
+import {profileStrengthCardHtml,verifiedBadgeHtml} from './profileStrength.js';
 import {clinicForSpecialization} from '../../supabase/functions/_shared/clinic-services.js';
 import {state as appState} from '../app/state.js';
 import {escapeHtml} from './issueReports.js';
@@ -14,7 +14,7 @@ import {openCookiePolicy,openTermsOfService} from './legalPages.js';
 import {hideAlert,setThemePreference,showConfirmDialog,themePreference,toast} from './theme.js';
 import {bindAction} from '../dependencies.js';
 import {patientDisplayId} from './patientService.js';
-import {healthDetailsCard,programEditFields,programViewTiles,registrationDetailsCard} from './profileDetails.js';
+import {healthDetailsCard,profileTiles,registrationDetailsCard} from './profileDetails.js';
 import {userDetailField} from './userManagement.js';
 // ================================================================
 // MY ACCOUNT
@@ -45,7 +45,7 @@ export function openProfileDetails(){
     row('Patient no.',`P-${escapeHtml(patientDisplayId(pt))}`),
     pt.idNo?row(pt.personType==='Student'?'Student ID':'Employee ID',escapeHtml(pt.idNo)):'',
     pt.college?row(pt.personType==='Non-Teaching Personnel'?'Department':'College',escapeHtml(pt.college)):'',
-    pt.personType==='Student'&&pt.classSession?row('Class session',escapeHtml(pt.classSession)):'',
+    pt.personType==='Student'&&pt.classSession?row('Program',escapeHtml(pt.classSession)):'',
     row('Blood type',escapeHtml(pt.blood||'Unknown')),
     row('Allergies',pt.allergies?.trim()?`<span class="text-danger">${escapeHtml(pt.allergies)}</span>`:'None recorded')
   ].join(''):u.role==='Doctor'?[
@@ -85,10 +85,8 @@ function setAccountEditing(editing,reset=false){
     const u=appState.auth.currentUser;
     document.getElementById('acc-contact').value=u.contact||'';
     const pt=appState.auth.currentPatient;
-    if(document.getElementById('hd-course')){
-      document.getElementById('hd-course').value=pt?.course||'';
-      document.getElementById('hd-major').value=pt?.major||'';
-    }
+    const address=document.getElementById('hd-address');
+    if(address)address.value=pt?.address||'';
     hideAlert(document.getElementById('acc-msg'));
   }
   document.getElementById('account-edit-button').hidden=editing;
@@ -121,43 +119,42 @@ export function renderMyAccount(){
     <div class="grid-2 acc-grid">
       <div>
         <div class="card">
-          <div class="card-header"><h3>Profile Photo</h3></div>
+          <div class="card-header acc-photo-header"><h3>Profile Photo</h3>${verifiedBadgeHtml(u,pt)}</div>
           <div style="display:flex;align-items:center;gap:1rem">
             <div id="acc-photo-wrap" style="width:72px;height:72px;border-radius:50%;overflow:hidden;background:var(--overlay);border:1px solid var(--glass-border-soft);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:700;font-size:1.1rem;color:var(--primary-text)${u.profilePhoto?';cursor:pointer':''}" ${u.profilePhoto?`${bindAction('click',(event,element)=>{showFilePreview((String(u.fname)+" "+String(u.lname)+" - Photo"),(String(u.profilePhoto)))})} title="Click to view full size"`:''}>
               ${u.profilePhoto?`<img src="${escapeHtml(u.profilePhoto)}" alt="Your profile photo" style="width:100%;height:100%;object-fit:cover">`:escapeHtml(`${(u.fname[0]||'')}${(u.lname[0]||'')}`)}
             </div>
-            <div>
+            <div style="flex:1;min-width:0">
+              <strong style="display:block;margin-bottom:.6rem">${escapeHtml(u.fname)} ${escapeHtml(u.lname)}</strong>
+              <div class="acc-photo-actions">
               <button class="btn btn-sm" ${bindAction('click',(event,element)=>{document.getElementById('acc-photo-file').click()})}>Upload Photo</button>
               <button class="btn btn-sm btn-info" ${bindAction('click',(event,element)=>{openCamera('account')})}><i class="bi bi-camera" aria-hidden="true"></i> Use Camera</button>
               <input type="file" id="acc-photo-file" accept="image/*" style="display:none" ${bindAction('change',(event,element)=>{changeProfilePhoto(element)})}>
-              
+              </div>
             </div>
           </div>
+          <p class="form-note" style="margin:.6rem 0 0">${u.role==='Administrator'?'As an administrator, you can update your name directly from User Management.':`For security, your name can only be changed by an administrator. <a href="#" ${bindAction('click',(event,element)=>{openNameChangeRequest();return false;})} style="color:var(--primary-text)">Request a name change →</a>`}</p>
         </div>
         <div class="card">
           <div class="card-header"><h3>Profile Information</h3><button class="btn btn-sm" id="account-edit-button" ${bindAction('click',()=>{setAccountEditing(true)})}><i class="bi bi-pencil" aria-hidden="true"></i> Edit</button></div>
           <div id="acc-msg"></div>
-          <div class="form-row">
-            <div class="form-group"><label>First Name</label><input id="acc-fname" value="${escapeHtml(u.fname)}" disabled></div>
-            <div class="form-group"><label>Last Name</label><input id="acc-lname" value="${escapeHtml(u.lname)}" disabled></div>
-          </div>
-          <p class="form-note" style="margin:-.2rem 0 .8rem">${u.role==='Administrator'?'As an administrator, you can update your name directly from User Management.':`For security, your name can only be changed by an administrator. <a href="#" ${bindAction('click',(event,element)=>{openNameChangeRequest();return false;})} style="color:var(--primary-text)">Request a name change →</a>`}</p>
-          <div class="divider"></div>
           <div id="acc-view-fields">
-            <div class="user-detail-fields">
+            <div class="user-detail-fields acc-info">
               ${userDetailField('Email',u.email||'')}
               ${userDetailField('Contact No.',u.contact||'')}
-              ${programViewTiles(pt)}
+              ${profileTiles(pt)}
             </div>
           </div>
           <div id="acc-edit-fields" hidden>
-            <div class="form-row">
-              <div class="form-group"><label for="acc-email">Email</label><div class="acc-email-row"><input id="acc-email" value="${escapeHtml(u.email||'')}" type="email" readonly aria-readonly="true" aria-describedby="acc-email-note"><button type="button" class="btn btn-sm" id="acc-change-email" ${bindAction('click',()=>openChangeEmailModal())}><i class="bi bi-pencil-square" aria-hidden="true"></i> Change email</button></div><p class="form-note" id="acc-email-note">Your sign-in email. Changing it needs a code sent to this address.</p></div>
-              <div class="form-group"><label>Contact No.</label><input id="acc-contact" value="${escapeHtml(u.contact||'')}" autocomplete="tel" type="tel" inputmode="tel" maxlength="13" placeholder="09XXXXXXXXX" ${bindAction('input',(event,element)=>{sanitizeInput(element,'phone')})}></div>
-              ${programEditFields(pt)}
+            <div class="user-detail-fields acc-info">
+              <div class="user-detail-field"><span><label for="acc-email">Email</label></span><input id="acc-email" value="${escapeHtml(u.email||'')}" type="email" readonly aria-readonly="true" aria-describedby="acc-email-note"></div>
+              <div class="user-detail-field"><span><label for="acc-contact">Contact No.</label></span><input id="acc-contact" value="${escapeHtml(u.contact||'')}" autocomplete="tel" type="tel" inputmode="tel" maxlength="13" placeholder="09XXXXXXXXX" ${bindAction('input',(event,element)=>{sanitizeInput(element,'phone')})}></div>
+              ${profileTiles(pt,{editing:true})}
             </div>
+            <p class="form-note" id="acc-email-note">Your sign-in email. Changing it needs a code sent to this address.</p>
             <button class="btn btn-primary btn-sm" id="account-save-button" ${bindAction('click',(event,element)=>{saveAccount()})}>Save Changes</button>
             <button class="btn btn-sm" ${bindAction('click',()=>{setAccountEditing(false,true)})}>Cancel</button>
+            <button type="button" class="btn btn-sm" id="acc-change-email" ${bindAction('click',()=>openChangeEmailModal())}><i class="bi bi-pencil-square" aria-hidden="true"></i> Change email</button>
           </div>
         </div>
         ${registrationDetailsCard(u,pt)}

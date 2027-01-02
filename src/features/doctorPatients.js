@@ -43,7 +43,7 @@ export async function renderMyPatients(){
     <div class="toolbar">
       <input type="search" placeholder="Search name, ID or patient no." id="mypt-search" aria-label="Search your patients" ${bindAction('input',()=>renderMyPatientsTable())}>
       <select id="mypt-college" aria-label="College or department" ${bindAction('change',()=>renderMyPatientsTable())}>${unitFilterOptionsHtml('')}</select>
-      <select id="mypt-session" aria-label="Class session" ${bindAction('change',()=>renderMyPatientsTable())}><option value="">All class sessions</option><option value="Morning">Morning class</option><option value="Evening">Evening class</option></select>
+      <select id="mypt-session" aria-label="Program" ${bindAction('change',()=>renderMyPatientsTable())}><option value="">All programs</option><option value="Morning">Morning class</option><option value="Evening">Evening class</option></select>
     </div>
     <div class="card"><div id="mypt-table"></div></div>`;
   renderMyPatientsTable();

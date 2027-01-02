@@ -14,7 +14,7 @@ import {persistDB} from './persistence.js';
 import {refreshTaskBadges} from './topbarAndNavigation.js';
 import {getUserById} from './documentScanner.js';
 import {syncAdminDirectoryFromSupabase} from './patientService.js';
-import {programChanged,readProgramFields,savePatientProgram} from './profileDetails.js';
+import {addressChanged,readAddressField,savePatientAddress} from './profileDetails.js';
 import {renderUsers} from './userManagement.js';
 import {renderMyAccount} from './accountSettings.js';
 import {initializeSupabaseClient} from './supabaseClient.js';
@@ -303,14 +303,14 @@ export async function saveAccount(){
   }
 
   const contactChanged=contact!==String(u.contact||'');
-  const program=readProgramFields();
-  const programEdited=programChanged(program);
-  if(!contactChanged&&!programEdited){
+  const address=readAddressField();
+  const addressEdited=addressChanged(address);
+  if(!contactChanged&&!addressEdited){
     showAlert(msg,'No changes to save.','info');
     return;
   }
 
-  // Everyone, administrators included, saves their own contact number and program here. The sign-in
+  // Everyone, administrators included, saves their own contact number and home address here. The sign-in
   // email has its own "Change email" step, confirmed by a code sent to the current address.
   const btn=document.getElementById('account-save-button');
   const oldText=btn?.textContent;
@@ -318,18 +318,18 @@ export async function saveAccount(){
   try{
     if(!u._realSupabase){
       if(contactChanged){u.contact=contact;u.contactNo=contact;}
-      if(programEdited&&appState.auth.currentPatient)Object.assign(appState.auth.currentPatient,program);
+      if(addressEdited&&appState.auth.currentPatient)Object.assign(appState.auth.currentPatient,address);
       persistDB();
       toast('Profile updated.','success');
       renderMyAccount();
       return;
     }
     if(!initializeSupabaseClient())throw new Error('Unable to connect to CampusCare.');
-    if(programEdited)await savePatientProgram(program);
+    if(addressEdited)await savePatientAddress(address);
     if(contactChanged)await profileAction({action:'update_contact',contact_number:contact});
     await refreshCurrentProfileContact();
     renderMyAccount();
-    toast(contactChanged&&!programEdited?'Contact number updated.':'Profile updated.','success');
+    toast(contactChanged&&!addressEdited?'Contact number updated.':'Profile updated.','success');
   }catch(e){
     showAlert(document.getElementById('acc-msg')||msg,e?.message||'Unable to update your profile.');
   }finally{

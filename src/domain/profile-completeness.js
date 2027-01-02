@@ -19,19 +19,12 @@ export const PROFILE_LEVELS=[
  */
 export function profileCompleteness(user={},pt={}){
   const type=pt.personType||user.personType;
-  const student=type==='Student';
   const steps=[
     {id:'identity',label:'ID verified by the clinic',done:user.status==='Active'&&user.verified!==false,by:'system',section:'Registration'},
     {id:'contact',label:'Mobile number',done:filled(user.contact),by:'patient',section:'Finish verification'},
     {id:'photo',label:'Profile photo',done:filled(user.profilePhoto||pt.profilePhoto),by:'patient',section:'Profile Photo'},
-    {id:'personal',label:'Date of birth and sex',done:filled(pt.birthDate)&&filled(pt.gender),by:'patient',section:'Finish verification'},
-    ...(student?[
-      {id:'year',label:'Year level',done:filled(pt.yearLevel),by:'patient',section:'Finish verification'},
-      {id:'program',label:'Course',done:filled(pt.course),by:'patient',section:'Finish verification'},
-      {id:'session',label:'Class session (morning or evening)',done:filled(pt.classSession),by:'patient',section:'Finish verification'}
-    ]:[]),
-    // Teaching and non-teaching personnel have no course or class session; the clinic needs to know
-    // where they work instead (chosen at registration; the clinic corrects it if it is wrong).
+    // Details given at registration (date of birth, sex, school details) are not steps here.
+    // For personnel the clinic needs to know where they work (chosen at registration; the clinic corrects it if it is wrong).
     ...(type==='Teaching Personnel'?[
       {id:'unit',label:'College where you teach',done:filled(pt.college||user.college),by:'clinic',section:'Registration'}
     ]:type==='Non-Teaching Personnel'?[
@@ -39,7 +32,6 @@ export function profileCompleteness(user={},pt={}){
     ]:[]),
     {id:'address',label:'Home address',done:filled(pt.address),by:'patient',section:'Finish verification'},
     {id:'blood',label:'Blood type',done:known(pt.blood),by:'patient',section:'Finish verification'},
-    {id:'body',label:'Height and weight',done:filled(pt.height)&&filled(pt.weight),by:'patient',section:'Finish verification'},
     {id:'allergies',label:'Allergies (or "None")',done:filled(pt.allergies),by:'patient',section:'Finish verification'}
   ];
   const done=steps.filter(s=>s.done).length;

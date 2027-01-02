@@ -51,8 +51,8 @@ export async function renderPatients(){
         <option value="">All Types</option>
         <option>Student</option><option>Teaching Personnel</option><option>Non-Teaching Personnel</option>
       </select>
-      <select id="pt-session" aria-label="Student class session" ${bindAction('change',(event,element)=>{if(element.value)document.getElementById('pt-ptype').value='Student';renderPatientTable()})}>
-        <option value="">All Class Sessions</option><option value="Morning">Morning Students</option><option value="Evening">Evening Students</option>
+      <select id="pt-session" aria-label="Student program" ${bindAction('change',(event,element)=>{if(element.value)document.getElementById('pt-ptype').value='Student';renderPatientTable()})}>
+        <option value="">All Programs</option><option value="Morning">Morning Students</option><option value="Evening">Evening Students</option>
       </select>
       <select id="pt-status" aria-label="Record status" ${bindAction('change',(event,element)=>{renderPatientTable()})}>
         <option value="active">Active Records</option>

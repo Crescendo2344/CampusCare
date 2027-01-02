@@ -13,7 +13,7 @@ where raw_app_meta_data->>'sample_batch' = 'CC-SAMPLE-5M-v1';
 
 | Username | Name | Role / scenario |
 | --- | --- | --- |
-| `carlo.mendoza` … `hannah.quijano` | 24 students (e.g. Carlo Mendoza, Andrea Villanueva, Miguel Ramos, Patricia Navarro) | Active patients across CCICT, COE, COED, CME, CAS and COT; Morning, Evening, Mixed and not-recorded class sessions |
+| `carlo.mendoza` … `hannah.quijano` | 24 students (e.g. Carlo Mendoza, Andrea Villanueva, Miguel Ramos, Patricia Navarro) | Active patients across CCICT, COE, COED, CME, CAS and COT; Morning, Evening, Mixed and not-recorded programs |
 | `ronaldo.villacorta`, `liza.montecillo` | Ronaldo Villacorta, Liza Montecillo | Teaching personnel (patients) |
 | `antonio.cabatingan`, `rosemarie.tumulak` | Antonio Cabatingan, Rosemarie Tumulak | Non-teaching personnel (patients) |
 | `daniel.ompad` | Daniel Ompad | Pending registration with placeholder ID and selfie images; approve him to test a patient with no visit history (the only test patient who can still book dental this semester) |

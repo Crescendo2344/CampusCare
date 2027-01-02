@@ -8,7 +8,7 @@ export function buildStudentReport(data,filters={}){
     if(!values.includes(filters[key]||''))throw new Error('Invalid '+key+' filter.');
   }
   const valid=['','Morning','Evening','Unknown'];
-  if(!valid.includes(filters.classSession||''))throw new Error('Invalid class session.');
+  if(!valid.includes(filters.classSession||''))throw new Error('Invalid program.');
   const min=filters.minAge===''||filters.minAge==null?null:Number(filters.minAge);
   const max=filters.maxAge===''||filters.maxAge==null?null:Number(filters.maxAge);
   if([min,max].some(v=>v!==null&&(!Number.isInteger(v)||v<0||v>150))||(min!==null&&max!==null&&min>max))throw new Error('Enter a valid age range.');

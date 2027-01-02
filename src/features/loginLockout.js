@@ -217,7 +217,7 @@ export async function openPrivacyNotice(){
   const sections=[
     ['collect','bi-clipboard2-data','Information we collect',`<ul class="pn-list">
       <li><strong>Identity &amp; contact</strong> — name, username, email, mobile number, birth date and sex.</li>
-      <li><strong>School or work details</strong> — college or department, ID number, year level, class session.</li>
+      <li><strong>School or work details</strong> — college or department, ID number, year level, program.</li>
       <li><strong>Verification images</strong> — profile photo, selfie and Student/Employee ID photos.</li>
       <li><strong>Health records</strong> — appointments, consultation findings, diagnoses, prescriptions, procedures, dental records and certificates.</li>
       <li><strong>Communication &amp; security</strong> — secure clinic messages, consent records, sign-in and audit events.</li></ul>`],
@@ -269,7 +269,7 @@ export function dataUrlToRegistrationFile(dataUrl, filename='capture.jpg'){
   return new File([bytes],filename,{type:mime});
 }
 
-const REGISTRATION_SERVER_FIELDS={first_name:'r-fname',last_name:'r-lname',username:'r-user',email:'r-email',password:'r-pass',contact_number:'r-contact',college:'r-college',id_number:'r-idno',birth_date:'r-dob',sex:'r-sex',blood_type:'r-blood',emergency_contact_name:'r-ename',emergency_contact_number:'r-econtact',emergency_contact_address:'r-eaddress',year_level:'r-year',class_session:'r-class-session',course:'r-course'};
+const REGISTRATION_SERVER_FIELDS={first_name:'r-fname',last_name:'r-lname',username:'r-user',email:'r-email',password:'r-pass',contact_number:'r-contact',college:'r-college',id_number:'r-idno',birth_date:'r-dob',sex:'r-sex',blood_type:'r-blood',emergency_contact_name:'r-ename',emergency_contact_number:'r-econtact',emergency_contact_address:'r-eaddress',emergency_contact_relationship:'r-erelation',year_level:'r-year',class_session:'r-class-session',course:'r-course'};
 
 export async function doRegister() {
   if(!initializeSupabaseClient()){
@@ -296,6 +296,7 @@ export async function doRegister() {
   const emergencyName=document.getElementById('r-ename').value.trim();
   const emergencyNumber=normalizePhilippineMobile(document.getElementById('r-econtact').value.trim());
   const emergencyAddress=document.getElementById('r-eaddress').value.trim();
+  const emergencyRelationship=document.getElementById('r-erelation').value.trim();
   const idSides=registrationIdSides();
 
   // Show every problem beside its field, like a standard sign-up form, then move to the first one.
@@ -340,6 +341,7 @@ export async function doRegister() {
     ...(ptype==='Student'?{class_session:document.getElementById('r-class-session').value,course:document.getElementById('r-course').value.trim()}:{}),
     emergency_contact_number:emergencyNumber,
     ...(emergencyAddress?{emergency_contact_address:emergencyAddress}:{}),
+    ...(emergencyRelationship?{emergency_contact_relationship:emergencyRelationship}:{}),
     // What the ID scan found (advisory): shown to administrators beside the evidence.
     ...(appState.documentScanner?.scanSummary?{id_scan:{...appState.documentScanner.scanSummary,scanned_at:new Date().toISOString()}}:{}),
     privacy_consent:true,
@@ -380,7 +382,7 @@ export async function doRegister() {
       dob,sex,status:'Pending'
     });
 
-    ['r-fname','r-lname','r-user','r-email','r-pass','r-pass2','r-contact','r-idno','r-year','r-class-session','r-course','r-dob','r-sex','r-blood','r-ename','r-econtact','r-eaddress']
+    ['r-fname','r-lname','r-user','r-email','r-pass','r-pass2','r-contact','r-idno','r-year','r-class-session','r-course','r-dob','r-sex','r-blood','r-ename','r-econtact','r-erelation','r-eaddress']
       .forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
     const dobLabel=document.getElementById('r-dob-label');if(dobLabel)dobLabel.textContent='Select date';
     document.querySelectorAll('.scan-filled').forEach(el=>el.classList.remove('scan-filled'));

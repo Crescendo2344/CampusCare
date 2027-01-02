@@ -23,16 +23,14 @@ const unitLabel=type=>type==='Non-Teaching Personnel'?'Department':'College';
 export function registrationDetailsCard(u,pt){
   if(u.role==='Patient'){
     const type=u.personType||pt?.personType||'';
-    const age=ageFromBirthDate(pt?.birthDate);
     return `<div class="card" id="acc-registration">
       <div class="card-header"><div><h3>Registration Details</h3><div class="tech-note">From your verified registration. Ask the clinic to correct anything that is wrong.</div></div></div>
-      <div class="user-detail-fields">
+      <div class="user-detail-fields acc-info">
         ${userDetailField('Username',u.username||'')}
         ${userDetailField('Patient type',type)}
         ${userDetailField(unitLabel(type),u.college||pt?.college)}
         ${userDetailField(idLabel(type),u.idNo||pt?.idNo)}
-        ${userDetailField('Date of birth',pt?.birthDate?`${fmtDate(pt.birthDate)}${age!==''?` (${age} years old)`:''}`:'')}
-        ${userDetailField('Sex',pt?.gender)}
+        ${isStudentRecord(pt)?`${userDetailField('Year level',yearLevelLabel(pt.yearLevel))}${userDetailField('Program',pt.classSession)}${userDetailField('Course',pt.course,true)}`:''}
       </div>
     </div>`;
   }
@@ -92,26 +90,32 @@ async function saveWorkDetails(){
   }
 }
 
+// An editable box that looks like userDetailField.
+const inputTile=(id,label,value,attrs,wide=false)=>`<div class="user-detail-field ${wide?'wide':''}"><span><label for="${id}">${label}</label></span><input id="${id}" value="${escapeHtml(value||'')}" ${attrs}></div>`;
+
+// A textarea so a long address wraps in edit mode the way it does when shown.
+const addressTile=(id,label,value,attrs='',wide=false)=>`<div class="user-detail-field ${wide?'wide':''}"><span><label for="${id}">${label}</label></span><textarea id="${id}" rows="2" maxlength="300" placeholder="House no., street, barangay, city" ${attrs}>${escapeHtml(value||'')}</textarea></div>`;
+const oneLine=v=>String(v||'').replace(/s+/g,' ').trim();
+
 export function healthDetailsCard(pt){
   if(!pt)return '';
-  const val=v=>escapeHtml(v||'');
-  const missing=!pt.address;
   return `<div class="card" id="acc-health">
     <div class="card-header"><div><h3>Emergency Details</h3><div class="tech-note">Who the clinic should contact in an emergency. Keep them up to date.</div></div><button class="btn btn-sm" id="hd-open-button" ${bindAction('click',()=>setHealthEditing(true))}><i class="bi bi-pencil" aria-hidden="true"></i> Edit</button></div>
-    ${missing?'<div class="alert alert-warning show" style="display:block">Please add your home address. The emergency contact is optional.</div>':''}
     <div id="acc-health-msg"></div>
     <div id="hd-view-fields">
-      <div class="user-detail-fields">
-        ${userDetailField('Home address',pt.address,true)}
-        ${userDetailField('Emergency contact name',pt.emergencyName)}
+      <div class="user-detail-fields acc-info">
+        ${userDetailField('Emergency contact name',pt.emergencyName,true)}
+        ${userDetailField('Relationship',pt.emergencyRelationship)}
         ${userDetailField('Emergency contact no.',pt.emergencyContact)}
+        ${userDetailField('Emergency contact address',pt.emergencyAddress,true)}
       </div>
     </div>
     <div id="hd-edit-fields" hidden>
-      <div class="form-row">
-        <div class="form-group full"><label for="hd-address">Home address</label><input id="hd-address" maxlength="300" autocomplete="street-address" value="${val(pt.address)}" placeholder="House no., street, barangay, city"></div>
-        <div class="form-group"><label for="hd-ename">Emergency contact name <span class="text-muted">(optional)</span></label><input id="hd-ename" maxlength="100" value="${val(pt.emergencyName)}" placeholder="e.g. parent or guardian"></div>
-        <div class="form-group"><label for="hd-econtact">Emergency contact no. <span class="text-muted">(optional)</span></label><input id="hd-econtact" type="tel" inputmode="tel" maxlength="13" value="${val(pt.emergencyContact)}" placeholder="09XXXXXXXXX"></div>
+      <div class="user-detail-fields acc-info">
+        ${inputTile('hd-ename','Emergency contact name',pt.emergencyName,'maxlength="100" placeholder="e.g. Maria Cruz"',true)}
+        ${inputTile('hd-erelation','Relationship',pt.emergencyRelationship,'maxlength="50" placeholder="e.g. Mother"')}
+        ${inputTile('hd-econtact','Emergency contact no.',pt.emergencyContact,'type="tel" inputmode="tel" maxlength="13" placeholder="09XXXXXXXXX"')}
+        ${addressTile('hd-eaddress','Emergency contact address',pt.emergencyAddress,'',true)}
       </div>
       <button class="btn btn-primary btn-sm" id="hd-save" ${bindAction('click',()=>saveHealthDetails())}>Save Changes</button>
       <button class="btn btn-sm" ${bindAction('click',()=>setHealthEditing(false))}>Cancel</button>
@@ -127,44 +131,41 @@ function setHealthEditing(editing){
   document.getElementById('hd-open-button').hidden=true;
   document.getElementById('hd-view-fields').hidden=true;
   document.getElementById('hd-edit-fields').hidden=false;
-  document.getElementById('hd-address')?.focus();
+  document.getElementById('hd-ename')?.focus();
 }
 
-// Course and major live in the Profile Information card and save together with email and contact.
+// Date of birth, sex and home address show in the Profile Information card; only the address is editable there.
 const isStudentRecord=pt=>pt?.personType==='Student';
 
 // "1st Year" … "4th Year" for a student's year level (1–4), or '' when not given.
 export const YEAR_LEVELS=[[1,'1st Year'],[2,'2nd Year'],[3,'3rd Year'],[4,'4th Year']];
 export function yearLevelLabel(level){return (YEAR_LEVELS.find(([n])=>n===Number(level))||[])[1]||'';}
-export function programViewTiles(pt){
-  return isStudentRecord(pt)?`${userDetailField('Year level',yearLevelLabel(pt.yearLevel))}${userDetailField('Course',pt.course)}${userDetailField('Major',pt.major)}`:'';
+// With editing on, the home address tile is editable; everything else stays as shown.
+export function profileTiles(pt,{editing=false}={}){
+  if(!pt)return '';
+  const age=ageFromBirthDate(pt.birthDate);
+  const address=editing
+    ?addressTile('hd-address','Home address',pt.address,'autocomplete="street-address"')
+    :userDetailField('Home address',pt.address);
+  return `${userDetailField('Date of birth',pt.birthDate?fmtDate(pt.birthDate):'')}${userDetailField('Age',age!==''?`${age} years old`:'')}${userDetailField('Sex',pt.gender)}${address}`;
 }
 
-export function programEditFields(pt){
-  if(!isStudentRecord(pt))return '';
-  const val=v=>escapeHtml(v||'');
-  return `<div class="form-group"><label for="hd-year">Year level</label><select id="hd-year"><option value="">Select year</option>${YEAR_LEVELS.map(([n,label])=>`<option value="${n}" ${Number(pt.yearLevel)===n?'selected':''}>${label}</option>`).join('')}</select></div>
-    <div class="form-group"><label for="hd-course">Course</label><input id="hd-course" maxlength="120" value="${val(pt.course)}" placeholder="e.g. BS Information Technology"></div>
-    <div class="form-group"><label for="hd-major">Major</label><input id="hd-major" maxlength="120" value="${val(pt.major)}" placeholder="If any"></div>`;
+// The address typed into the profile form, or null when the form has none (not a patient).
+export function readAddressField(){
+  const input=document.getElementById('hd-address');
+  return input?{address:oneLine(input.value)}:null;
 }
 
-// The course and major typed into the profile form, or null when the form has none (not a student).
-export function readProgramFields(){
-  const course=document.getElementById('hd-course'),major=document.getElementById('hd-major'),year=document.getElementById('hd-year');
-  return course&&major?{course:course.value.trim(),major:major.value.trim(),yearLevel:year?.value?Number(year.value):''}:null;
+export function addressChanged(edit){
+  return !!edit&&edit.address!==String(appState.auth.currentPatient?.address||'');
 }
 
-export function programChanged(program){
-  const pt=appState.auth.currentPatient||{};
-  return !!program&&(program.course!==String(pt.course||'')||program.major!==String(pt.major||'')||String(program.yearLevel||'')!==String(pt.yearLevel||''));
-}
-
-export async function savePatientProgram({course,major,yearLevel=''}){
+export async function savePatientAddress({address}){
   const pt=appState.auth.currentPatient||{};
   // self_update overwrites every field, so resend the health details unchanged.
-  await patientAction({action:'self_update',address:pt.address||'',emergency_contact_name:pt.emergencyName||'',emergency_contact_number:pt.emergencyContact||'',
+  await patientAction({action:'self_update',address,emergency_contact_name:pt.emergencyName||'',emergency_contact_number:pt.emergencyContact||'',
     blood_type:pt.blood||'Unknown',height_cm:numeric(pt.height),weight_kg:numeric(pt.weight),allergies:pt.allergies||'',
-    medical_history:pt.medHistory||'',course,major,year_level:yearLevel||''});
+    medical_history:pt.medHistory||'',course:pt.course||'',major:pt.major||''});
   await syncCurrentPatientFromSupabase();
 }
 
@@ -182,7 +183,7 @@ export async function saveHealthDetails(){
   msg.innerHTML='';
   if(btn){btn.disabled=true;btn.textContent='Saving…';}
   try{
-    await patientAction({action:'self_update',address:v('hd-address'),emergency_contact_name:v('hd-ename'),emergency_contact_number:phone,
+    await patientAction({action:'self_update',address:pt.address||'',emergency_contact_name:v('hd-ename'),emergency_contact_number:phone,emergency_contact_address:oneLine(v('hd-eaddress')),emergency_contact_relationship:v('hd-erelation'),
       blood_type:pt.blood||'Unknown',height_cm:numeric(pt.height),weight_kg:numeric(pt.weight),allergies:pt.allergies||'',
       medical_history:pt.medHistory||'',course:pt.course||'',major:pt.major||''});
     await syncCurrentPatientFromSupabase();

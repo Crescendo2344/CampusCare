@@ -18,13 +18,13 @@ test('missing details lower the level and say who completes them',()=>{
   assert(!r.steps.some(s=>s.id==='emergency'),'The emergency contact is not a required step');
   assert.equal(r.level.label,'Almost there');
 });
-test('a student without a year level is not fully verified',()=>{
-  const r=profileCompleteness(user,{...full,yearLevel:''});
-  assert.deepEqual(r.missing.map(s=>s.id),['year']);assert(r.percent<100);
+test('school details given at registration are not profile steps',()=>{
+  const r=profileCompleteness(user,{...full,yearLevel:'',course:'',classSession:''});
+  assert(!r.steps.some(s=>['year','program','session'].includes(s.id)));assert.equal(r.percent,100);
 });
-test('personnel are not asked for course or class session',()=>{
-  const r=profileCompleteness({...user,personType:'Teaching Personnel'},{...full,personType:'Teaching Personnel',course:'',classSession:'',college:'CCICT'});
-  assert(!r.steps.some(s=>['program','session'].includes(s.id)));assert.equal(r.percent,100);
+test('date of birth, sex, height and weight are not profile steps',()=>{
+  const r=profileCompleteness(user,{...full,birthDate:'',gender:'',height:'',weight:''});
+  assert(!r.steps.some(s=>['personal','body'].includes(s.id)));assert.equal(r.percent,100);
 });
 test('teaching and non-teaching personnel each have their own work-place step',()=>{
   const teaching=profileCompleteness({...user,personType:'Teaching Personnel'},{...full,personType:'Teaching Personnel',college:''});
@@ -33,5 +33,5 @@ test('teaching and non-teaching personnel each have their own work-place step',(
   const staff=profileCompleteness({...user,personType:'Non-Teaching Personnel'},{...full,personType:'Non-Teaching Personnel',college:'Registrar'});
   assert.equal(staff.steps.find(s=>s.id==='unit').label,'Office or department');
   assert.equal(staff.percent,100);
-  assert(!profileCompleteness(user,full).steps.some(s=>s.id==='unit'),'students are asked for their course instead');
+  assert(!profileCompleteness(user,full).steps.some(s=>s.id==='unit'),'students have no work-place step');
 });

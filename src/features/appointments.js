@@ -64,7 +64,7 @@ export async function renderAppointments(){
         <option>Scheduled</option><option>Completed</option><option>Cancelled</option><option>No-show</option>
       </select>
       <select id="appt-college" aria-label="College or department" ${bindAction('change',()=>{ui.page=1;renderApptTable()})}>${unitFilterOptionsHtml('')}</select>
-      <select id="appt-session" aria-label="Class session" ${bindAction('change',()=>{ui.page=1;renderApptTable()})}><option value="">All class sessions</option><option value="Morning">Morning class</option><option value="Evening">Evening class</option></select>
+      <select id="appt-session" aria-label="Program" ${bindAction('change',()=>{ui.page=1;renderApptTable()})}><option value="">All programs</option><option value="Morning">Morning class</option><option value="Evening">Evening class</option></select>
       ${appState.auth.currentUser.role==='Doctor'||ownClinic?'':`      <select id="appt-clinic" aria-label="Clinic" ${bindAction('change',()=>{ui.page=1;renderApptTable()})}>
         <option value="">All clinics</option>
         <option>Medical Clinic</option><option>Dental Clinic</option>

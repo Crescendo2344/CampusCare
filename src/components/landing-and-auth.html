@@ -415,8 +415,9 @@
 
       <fieldset class="registration-group">
         <legend>Emergency contact <span class="text-muted registration-optional">(optional)</span></legend>
+        <div class="form-group"><label for="r-ename">Name</label><input id="r-ename" type="text" maxlength="100" autocomplete="off" placeholder="e.g. Maria Dela Cruz" data-action-blur="registration-field-blur" aria-describedby="r-ename-error"><p class="registration-field-error" id="r-ename-error" aria-live="polite" hidden></p></div>
         <div class="form-row">
-          <div class="form-group"><label for="r-ename">Name</label><input id="r-ename" type="text" maxlength="100" autocomplete="off" placeholder="e.g. Maria Dela Cruz" data-action-blur="registration-field-blur" aria-describedby="r-ename-error"><p class="registration-field-error" id="r-ename-error" aria-live="polite" hidden></p></div>
+          <div class="form-group"><label for="r-erelation">Relationship</label><input id="r-erelation" type="text" maxlength="50" autocomplete="off" placeholder="e.g. Mother" aria-describedby="r-erelation-error"><p class="registration-field-error" id="r-erelation-error" aria-live="polite" hidden></p></div>
           <div class="form-group"><label for="r-econtact">Contact No.</label><input id="r-econtact" type="tel" inputmode="tel" maxlength="13" autocomplete="off" placeholder="09XXXXXXXXX" data-action-blur="registration-field-blur" aria-describedby="r-econtact-error"><p class="registration-field-error" id="r-econtact-error" aria-live="polite" hidden></p></div>
         </div>
         <div class="form-group"><label for="r-eaddress">Address</label><input id="r-eaddress" type="text" maxlength="300" autocomplete="off" placeholder="House no., street, barangay, city" aria-describedby="r-eaddress-error"><p class="registration-field-error" id="r-eaddress-error" aria-live="polite" hidden></p></div>
@@ -451,7 +452,7 @@
           </div>
           <div class="form-group" id="r-class-session-group">
             <label for="r-class-session">Program <span class="required">*</span></label>
-            <select id="r-class-session" data-action-change="registration-field-blur" aria-describedby="r-class-session-error"><option value="">Select program</option><option value="Morning">Day</option><option value="Evening">Evening</option></select>
+            <select id="r-class-session" data-action-change="registration-field-blur" aria-describedby="r-class-session-error"><option value="">Select program</option><option value="Morning">Morning</option><option value="Evening">Evening</option></select>
             <p class="registration-field-error" id="r-class-session-error" aria-live="polite" hidden></p>
           </div>
           <div class="form-group" id="r-course-group">

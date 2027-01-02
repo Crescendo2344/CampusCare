@@ -43,7 +43,7 @@ export function forecastControls(){
   return `<div class="card"><div class="card-header"><div><h3>Plan ahead</h3></div><span class="intel-badge">Planning estimate</span></div>
     <div class="report-control-grid">
       ${reportSelect('forecast-clinic','Clinic (visits only)',[['','All clinics'],...['Medical Clinic','Dental Clinic'].map(v=>[v,v])])}
-      ${reportSelect('forecast-session','Class session (visits only)',[['','All class sessions'],['Morning','Morning class'],['Evening','Evening class']])}
+      ${reportSelect('forecast-session','Program (visits only)',[['','All programs'],['Morning','Morning class'],['Evening','Evening class']])}
       ${reportSelect('forecast-target','What to forecast',[['visits','Clinical visits'],...medicines.map(m=>['medicine:'+m.item.id,m.item.name+' usage ('+m.item.unit+')'])])}
       <div class="form-group"><label for="forecast-from">History from</label><input type="date" id="forecast-from" value="${offsetDay(today,-89)}" max="${today}"></div>
       <div class="form-group"><label for="forecast-to">History to</label><input type="date" id="forecast-to" value="${today}" max="${today}"></div>
@@ -86,7 +86,7 @@ export function runForecast(){
         csvColumn('','Forecast For',()=>name),
         csvColumn('Period','Label',r=>r.label),csvColumn('Period','Start',r=>r.start),csvColumn('Period','End',r=>r.end),
         csvColumn('Estimate','Expected',r=>r.amount),csvColumn('Estimate','Low',r=>r.low),csvColumn('Estimate','High',r=>r.high),csvColumn('Estimate','Unit',()=>unit),
-        csvColumn('Scope','College/Department',()=>medicine?'Campus inventory':college||'All colleges'),csvColumn('Scope','Clinic',()=>medicine?'Not applicable':clinic||'All clinics'),csvColumn('Scope','Class Session',()=>medicine?'Not applicable':session?`${session} class`:'All'),
+        csvColumn('Scope','College/Department',()=>medicine?'Campus inventory':college||'All colleges'),csvColumn('Scope','Clinic',()=>medicine?'Not applicable':clinic||'All clinics'),csvColumn('Scope','Program',()=>medicine?'Not applicable':session?`${session} class`:'All'),
         csvColumn('Method','Calculation',()=>f.method==='weekday'?'Weekday pattern':'Daily average'),
         csvColumn('History','From',()=>f.from),csvColumn('History','To',()=>f.to)
       ];

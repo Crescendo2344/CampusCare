@@ -1757,9 +1757,15 @@ input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
 .otp-resend .link-btn:disabled{opacity:.75;cursor:default;text-decoration:none}
 .otp-change{font-size:.88rem}
 .otp-note{margin:1rem 0 0;font-size:.8rem;color:var(--ink-muted)}
-.acc-email-row{display:flex;flex-direction:column;gap:.45rem;align-items:stretch}
-.acc-email-row input{width:100%;opacity:.85;cursor:default}
-.acc-email-row .btn{align-self:flex-start;white-space:nowrap}
+/* Profile Information keeps the same boxes while editing, two per row wherever they fit. */
+.user-detail-fields.acc-info{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(7.25rem,calc(50% - .5rem))),1fr))}
+.user-detail-fields.acc-info .user-detail-field.wide{grid-column:1/-1}
+#hd-edit-fields .acc-info{margin-bottom:.75rem}
+.acc-info .user-detail-field span label{margin:0;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit}
+/* Inputs look exactly like the saved text, so the boxes do not change shape in edit mode. */
+.user-detail-fields.acc-info .user-detail-field :is(input,textarea){resize:none;field-sizing:content;display:block;width:100%;min-width:0;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:0!important;color:var(--ink);font-family:inherit!important;font-size:.68rem!important;font-weight:700!important;line-height:1.42!important;text-overflow:ellipsis}
+.user-detail-fields.acc-info .user-detail-field:focus-within{border-color:var(--primary-text)}
+#acc-edit-fields #acc-email-note{margin:.5rem 0 .75rem}
 .otp-fields{text-align:left;margin-bottom:.2rem}
 @media (prefers-reduced-motion:reduce){.otp-boxes.shake{animation:none}}
 
@@ -2217,3 +2223,11 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
   .top-bar #notif-btn:hover,.top-bar #attn-btn:hover{background:var(--overlay-strong)}
   .top-bar #notif-btn>.bi,.top-bar #attn-btn>.bi{font-size:16px}
 }
+
+/* Account cards: the header action or badge stays at the top right, and the photo buttons share a row. */
+#acc-health>.card-header,.acc-photo-header{flex-direction:row!important;flex-wrap:nowrap!important;align-items:flex-start!important;justify-content:space-between!important;gap:.6rem}
+#acc-health>.card-header>div{min-width:0}
+#acc-health>.card-header>.btn{flex:0 0 auto!important;width:auto!important;margin-left:auto}
+.acc-photo-actions{display:flex;flex-wrap:wrap;gap:.3rem}
+.acc-photo-actions .btn{flex:0 0 auto;width:auto;margin:0;padding-left:.4rem;padding-right:.4rem;white-space:nowrap}
+@media(max-width:400px){#acc-photo-wrap{width:56px!important;height:56px!important}}

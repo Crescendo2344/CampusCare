@@ -181,6 +181,7 @@ Deno.serve(async(req:Request)=>{
     const healthErrors=registrationHealthErrors({...metadata,contact_number:contactRaw});
     Object.assign(fieldErrors,healthErrors);
     metadata.emergency_contact_address=String(metadata.emergency_contact_address??"").trim().slice(0,300);
+    metadata.emergency_contact_relationship=String(metadata.emergency_contact_relationship??"").trim().slice(0,50);
     // Students must give their year level (1st to 4th year).
     const yearRaw=String(metadata.year_level??"").trim(),yearLevel=Number(yearRaw);
     if((yearRaw||metadata.person_type==="Student")&&!(Number.isInteger(yearLevel)&&yearLevel>=1&&yearLevel<=4))fieldErrors.year_level="Choose 1st to 4th year.";
@@ -205,10 +206,11 @@ Deno.serve(async(req:Request)=>{
       ...(filled("emergency_contact_name")?{emergency_contact_name:String(metadata.emergency_contact_name)}:{}),
       ...(filled("emergency_contact_number")?{emergency_contact_number:normalizePhilippineMobile(String(metadata.emergency_contact_number))}:{}),
       ...(filled("emergency_contact_address")?{emergency_contact_address:String(metadata.emergency_contact_address)}:{}),
+      ...(filled("emergency_contact_relationship")?{emergency_contact_relationship:String(metadata.emergency_contact_relationship)}:{}),
       ...(yearRaw&&isStudent?{year_level:yearLevel}:{}),
       ...(isStudent?{class_session:classSession,course}:{})
     };
-    for(const key of ["blood_type","height_cm","weight_kg","allergies","emergency_contact_name","emergency_contact_number","emergency_contact_address"])if(!filled(key))delete metadata[key];
+    for(const key of ["blood_type","height_cm","weight_kg","allergies","emergency_contact_name","emergency_contact_number","emergency_contact_address","emergency_contact_relationship"])if(!filled(key))delete metadata[key];
     Object.assign(metadata,health);
     const captchaError=await validateCaptcha(captcha,form.get("captcha_token"));if(captchaError)return captchaError;
     for(const [scope,value] of [["email",email],["id",schoolId]]){const denied=await registrationLimit(adminClient,scope,value,serviceKey);if(denied)return denied;}

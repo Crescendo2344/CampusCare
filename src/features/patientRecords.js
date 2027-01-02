@@ -4,7 +4,7 @@ import {captureCampusPageToken,isCampusPageCurrent} from './navigationRaceProtec
 import {showDatabaseSkeleton} from './loadingSkeletons.js';
 import {syncTreatmentContext,treatmentDisplayId,treatmentRecords} from './treatmentService.js';
 import {escapeHtml} from './issueReports.js';
-import {collegeBadge,fmtDate} from './inputValidation.js';
+import {fmtDate} from './inputValidation.js';
 import {getUserById} from './documentScanner.js';
 import {downloadTreatmentPDF,isDentalTreatment,viewTreatment} from './treatmentForm.js';
 import {docName} from './displayNames.js';
@@ -43,24 +43,14 @@ export async function renderMyRecords(){
   const meds=(appState.data.DB.medReminders||[]).filter(r=>r.patientId===pt.id&&r.status==='active'&&r.endDate>=today).sort((a,b)=>String(a.endDate).localeCompare(String(b.endDate)));
   c.innerHTML=`
     <div class="grid-2" style="align-items:start">
-      <div class="card">
-        <div class="card-header"><h3>Personal Information</h3></div>
-        <div style="font-size:.83rem">
-          <div class="info-row"><span class="info-label">Full Name</span><span class="info-val">${escapeHtml(pt.fname)} ${escapeHtml(pt.lname)}</span></div>
-          <div class="info-row"><span class="info-label">Age</span><span class="info-val">${pt.age||'—'}</span></div>
-          <div class="info-row"><span class="info-label">Gender</span><span class="info-val">${escapeHtml(pt.gender||'—')}</span></div>
-          <div class="info-row"><span class="info-label">College</span><span class="info-val">${pt.college?collegeBadge(pt.college):'—'}</span></div>
-          <div class="info-row"><span class="info-label">ID No.</span><span class="info-val">${escapeHtml(pt.idNo||'—')}</span></div>
-        </div>
-      </div>
       ${healthInfoCard(pt)}
-    </div>
-    <div class="card">
-      <div class="card-header"><h3>Current Medications</h3></div>
-      ${meds.length?`<div class="table-wrap"><table>
-        <thead><tr><th>Medicine</th><th>How to take</th><th>From</th><th>Until</th></tr></thead>
-        <tbody>${meds.map(r=>`<tr><td><strong>${escapeHtml(r.medicationName)}</strong></td><td>${escapeHtml(r.dosage||'As prescribed')}</td><td>${fmtDate(r.startDate)}</td><td>${fmtDate(r.endDate)}</td></tr>`).join('')}</tbody>
-      </table></div>`:'<div class="empty-state"><p>No medicines to take right now.</p></div>'}
+      <div class="card">
+        <div class="card-header"><h3>Current Medications</h3></div>
+        ${meds.length?`<div class="table-wrap"><table>
+          <thead><tr><th>Medicine</th><th>How to take</th><th>From</th><th>Until</th></tr></thead>
+          <tbody>${meds.map(r=>`<tr><td><strong>${escapeHtml(r.medicationName)}</strong></td><td>${escapeHtml(r.dosage||'As prescribed')}</td><td>${fmtDate(r.startDate)}</td><td>${fmtDate(r.endDate)}</td></tr>`).join('')}</tbody>
+        </table></div>`:'<div class="empty-state"><p>No medicines to take right now.</p></div>'}
+      </div>
     </div>
     <div class="card">
       <div class="card-header"><h3>Visit History</h3></div>
