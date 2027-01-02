@@ -2078,7 +2078,21 @@ tbody tr:hover td{background:var(--overlay)}
 .dashboard-mobile-quick-btn:active{transform:scale(.96)}
 .dashboard-mobile-quick-btn i{font-size:1.05rem;color:var(--primary)}
 .dashboard-mobile-quick-btn span{font-size:.68rem;font-weight:650;text-align:center;line-height:1.2}
-@media(max-width:768px){.dashboard-mobile-quick{display:block}.dashboard-mobile-quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:768px){
+  .dashboard-mobile-quick{display:block}
+  .dashboard-mobile-quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .dashboard-a{gap:.75rem}
+  .dashboard-a-grid{grid-template-columns:1fr 1fr;gap:.6rem}
+  .dashboard-a-secondary{grid-template-columns:1fr}
+  .dashboard-trend-wrap{height:210px}
+  .dashboard-a-stat{padding:.9rem;min-height:140px}
+  .dashboard-a-stat .das-value{font-size:1.6rem}
+  .dashboard-a-stat .das-label{font-size:.68rem}
+  .dashboard-a-stat .das-meta{font-size:.7rem}
+  .dashboard-a-head{gap:.5rem}
+  .dashboard-a-head h3{font-size:1rem}
+  .dashboard-a-head p{font-size:.75rem}
+}
 @media(max-width:390px){.dashboard-mobile-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Reports: inline SVG charts work without an external chart library. */
@@ -2093,15 +2107,22 @@ tbody tr:hover td{background:var(--overlay)}
   .dashboard-a-main{grid-template-columns:1fr}
 }
 @media(max-width:768px){
-  .dashboard-a-grid{grid-template-columns:1fr 1fr}
+  .dashboard-a-grid{grid-template-columns:1fr 1fr;gap:.6rem}
   .dashboard-a-secondary{grid-template-columns:1fr}
   .dashboard-trend-wrap{height:210px}
+  .dashboard-a-stat{padding:.9rem;min-height:140px}
+  .dashboard-a-stat .das-value{font-size:1.6rem}
+  .dashboard-a-stat .das-label{font-size:.68rem}
+  .dashboard-a-stat .das-meta{font-size:.7rem}
 }
 @media(max-width:480px){
-  .dashboard-a-grid{grid-template-columns:1fr}
-  .dashboard-a-stat{min-height:120px}
+  .dashboard-a-grid{grid-template-columns:1fr 1fr}
+  .dashboard-a-stat{min-height:130px;padding:.75rem}
   .dashboard-a-head{align-items:flex-start}
   .dashboard-progress-row{grid-template-columns:88px 1fr 36px}
+  .dashboard-a-stat .das-value{font-size:1.4rem}
+  .dashboard-a-stat .das-label{font-size:.65rem}
+  .dashboard-a-stat .das-icon{width:28px;height:28px;font-size:.75rem}
 }
 
 /* Calendar year selector: same closed UI as Month.
