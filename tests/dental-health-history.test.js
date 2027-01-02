@@ -106,7 +106,9 @@ test('patients answer for their own dental appointment; others cannot',async()=>
   assert.equal(JSON.stringify(db.tables.audit_logs).includes('Aspirin'),false,'audit entries never hold answers');
 });
 
-test('staff and administrators see only whether it is done; dentists see the answers',async()=>{
+test('staff and administrators see only whether it is done; dentists see the answers',async t=>{
+  // Answers are stamped with the current time; keep it inside the fixtures' semester.
+  t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-11-18T01:00:00Z')});
   const db=database(),call=await endpoint(db);
   await call('patient',{action:'submit',appointment_id:100,answers,attested:true});
   for(const who of ['dental-staff','admin']){
@@ -126,7 +128,9 @@ test('staff and administrators see only whether it is done; dentists see the ans
   assert.equal((await call('medical-staff',{action:'form',appointment_id:101})).status,403);
 });
 
-test('a later visit this semester is confirmed unchanged; check-in and paper fallbacks; dentist review',async()=>{
+test('a later visit this semester is confirmed unchanged; check-in and paper fallbacks; dentist review',async t=>{
+  // Answers are stamped with the current time; keep it inside the fixtures' semester.
+  t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-11-18T01:00:00Z')});
   const db=database(),call=await endpoint(db);
   await call('patient',{action:'submit',appointment_id:100,answers,attested:true});
   const get=await call('patient',{action:'get',appointment_id:101});

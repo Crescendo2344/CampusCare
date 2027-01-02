@@ -10,7 +10,7 @@ test('every booking keeps the clinic lead time, whoever books it; reappointments
   assert.ok(!/role!=='Patient'\|\|!\(lead>0\)/.test(form),'staff bookings are no longer exempt');
   assert.ok(!form.includes("if(appState.auth.currentUser?.role==='Patient'){\n    const lead"),'the slot check applies to everyone');
   const server=read('supabase/functions/appointment-actions/index.ts');
-  assert.match(server,/if\(!reappoint\)\{\n\s+const leadHours=/,'the server enforces it for every booking or move except a reappointment');
+  assert.match(server,/if\(!reappoint\)\{\r?\n\s+const leadHours=/,'the server enforces it for every booking or move except a reappointment');
 });
 
 test('a visit that cannot push through is rescheduled with a confirmation deadline, like an emergency',()=>{
