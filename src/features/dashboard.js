@@ -2,7 +2,7 @@
 import {describeTrend,periodComparison} from '../domain/dashboard-metrics.js';
 import {triageVitalsChipHtml} from './triageVitals.js';
 import {state as appState} from '../app/state.js';
-import {followTodayIfDefaultRange,dashboardAttentionItem,dashboardChartControlHtml,dashboardControlsHtml,dashboardInRange,dashboardMobileQuickLinks,dashboardRangeCounts,dashboardRangeLabel,dashboardStatCard,dashboardTrendSvg} from './dashboardChartHelpers.js';
+import {followTodayIfDefaultRange,dashboardAttentionItem,dashboardChartControlHtml,dashboardControlsHtml,dashboardInRange,dashboardRangeCounts,dashboardRangeLabel,dashboardStatCard,dashboardTrendSvg} from './dashboardChartHelpers.js';
 import {appointmentRecords} from './appointmentService.js';
 import {dentalQuotaState,getDoctors,getLowStock,getPatientById,getUserById} from './documentScanner.js';
 import {docName} from './displayNames.js';
@@ -132,7 +132,6 @@ export function renderDashboard(){
         ${dashboardStatCard('Dental visits',`${dental.completed}/${dental.limit}`,'Used this semester',note(dentalNote),'bi-emoji-smile',dental.limitReached?'attention':'')}
         ${dashboardStatCard('Current medications',reminders.length,reminders.length?'Prescribed by your doctor':'Nothing to take right now',note(reminders.length?`Until ${fmtDate(reminders.map(r=>r.endDate).sort().pop())}`:'From your clinic visits'),'bi-capsule',reminders.length?'attention':'')}
       </div>
-      ${dashboardMobileQuickLinks(role)}
       ${profileStrengthCardHtml(appState.auth.currentUser,pt,{compact:true})}
       <div class="dashboard-a-main">
         <div class="card pd-card"><div class="card-header"><h3>Upcoming appointments</h3><button class="btn btn-xs" ${bindAction('click',()=>navTo('my-appointments'))}>View all</button></div>
@@ -174,7 +173,6 @@ export function renderDashboard(){
         ${dashboardStatCard('Consultations completed',rangeMine.filter(a=>a.status==='Completed').length,rangeLabel,trend(completed,'good'),'bi-check2-circle')}
         ${dashboardStatCard('Patients under your care',uniquePatients,'Unique patients you have seen',trend(firstVisits,'neutral',r=>r.date,'new'),'bi-people')}
       </div>
-      ${dashboardMobileQuickLinks(role)}
       <div class="dashboard-a-main">
         <div class="dashboard-side">
         <div class="card dashboard-trend-card"><div class="card-header"><div><h3>Patient Visits</h3><div class="text-muted">${rangeLabel}</div></div>${dashboardChartControlHtml()}</div><div class="dashboard-trend-wrap">${dashboardTrendSvg(visitTrend,'Visits')}</div></div>
@@ -203,7 +201,6 @@ export function renderDashboard(){
         ${dashboardStatCard('Needs outcome',needsOutcome.length,needsOutcome.length?'Past bookings to close':'Every past booking is closed',note('Completed, no-show or reappointment'),'bi-clipboard-check',needsOutcome.length?'attention':'')}
         ${dashboardStatCard('Low stock',lowStock.length,lowStock.length?'Inventory needs review':'Inventory levels healthy',note(lowStock.length?`${lowStock.slice(0,2).map(i=>escapeHtml(i.name)).join(', ')}${lowStock.length>2?' and more':''}`:'All items above their thresholds'),'bi-exclamation-triangle',lowStock.length?'critical':'')}
       </div>
-      ${dashboardMobileQuickLinks(role)}
       <div class="dashboard-a-main">
         <div class="dashboard-side">
         <div class="card dashboard-trend-card"><div class="card-header"><div><h3>Patient Visits</h3><div class="text-muted">${rangeLabel}</div></div>${dashboardChartControlHtml()}</div><div class="dashboard-trend-wrap">${dashboardTrendSvg(globalTrend,'Visits')}</div></div>
@@ -230,7 +227,6 @@ export function renderDashboard(){
       ${dashboardStatCard('Clinic team',team.reduce((n,[,c])=>n+c,0),team.map(([r,c])=>`${c} ${r==='Doctor'?'doctor':'staff'}${c===1||r==='Staff'?'':'s'}`).join(' · '),note('Active doctor and staff accounts'),'bi-person-badge')}
       ${dashboardStatCard('Visits in range',allRange.filter(a=>a.status==='Completed').length,`Completed visits · ${rangeLabel}`,trend(appointmentRecords().filter(a=>a.status==='Completed'),'good'),'bi-graph-up')}
     </div>
-    ${dashboardMobileQuickLinks(role)}
     <div class="dashboard-a-main">
       <div class="card dashboard-trend-card"><div class="card-header"><div><h3>Patient Visits</h3><div class="text-muted">${rangeLabel}</div></div><div style="display:flex;align-items:center;gap:.45rem">${dashboardChartControlHtml()}<button class="btn btn-xs" ${bindAction('click',(event,element)=>{navTo('reports')})}>Analyze</button></div></div><div class="dashboard-trend-wrap">${dashboardTrendSvg(globalTrend,'Visits')}</div></div>
     </div>
