@@ -269,7 +269,7 @@ export function dataUrlToRegistrationFile(dataUrl, filename='capture.jpg'){
   return new File([bytes],filename,{type:mime});
 }
 
-const REGISTRATION_SERVER_FIELDS={first_name:'r-fname',last_name:'r-lname',username:'r-user',email:'r-email',password:'r-pass',contact_number:'r-contact',college:'r-college',id_number:'r-idno',birth_date:'r-dob',sex:'r-sex',blood_type:'r-blood',emergency_contact_name:'r-ename',emergency_contact_number:'r-econtact',emergency_contact_address:'r-eaddress',year_level:'r-year'};
+const REGISTRATION_SERVER_FIELDS={first_name:'r-fname',last_name:'r-lname',username:'r-user',email:'r-email',password:'r-pass',contact_number:'r-contact',college:'r-college',id_number:'r-idno',birth_date:'r-dob',sex:'r-sex',blood_type:'r-blood',emergency_contact_name:'r-ename',emergency_contact_number:'r-econtact',emergency_contact_address:'r-eaddress',year_level:'r-year',class_session:'r-class-session',course:'r-course'};
 
 export async function doRegister() {
   if(!initializeSupabaseClient()){
@@ -337,6 +337,7 @@ export async function doRegister() {
     ...(bloodType?{blood_type:bloodType}:{}),
     emergency_contact_name:emergencyName,
     ...(ptype==='Student'&&document.getElementById('r-year')?.value?{year_level:document.getElementById('r-year').value}:{}),
+    ...(ptype==='Student'?{class_session:document.getElementById('r-class-session').value,course:document.getElementById('r-course').value.trim()}:{}),
     emergency_contact_number:emergencyNumber,
     ...(emergencyAddress?{emergency_contact_address:emergencyAddress}:{}),
     // What the ID scan found (advisory): shown to administrators beside the evidence.
@@ -379,7 +380,7 @@ export async function doRegister() {
       dob,sex,status:'Pending'
     });
 
-    ['r-fname','r-lname','r-user','r-email','r-pass','r-pass2','r-contact','r-idno','r-dob','r-sex','r-blood','r-ename','r-econtact','r-eaddress']
+    ['r-fname','r-lname','r-user','r-email','r-pass','r-pass2','r-contact','r-idno','r-year','r-class-session','r-course','r-dob','r-sex','r-blood','r-ename','r-econtact','r-eaddress']
       .forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
     const dobLabel=document.getElementById('r-dob-label');if(dobLabel)dobLabel.textContent='Select date';
     document.querySelectorAll('.scan-filled').forEach(el=>el.classList.remove('scan-filled'));

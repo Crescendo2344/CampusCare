@@ -68,6 +68,8 @@ const registrationFieldRules={
   'r-econtact':()=>emergencyContactNumberError(value('r-econtact'),value('r-contact'),value('r-ename')),
   'r-college':()=>value('r-college')?'':'Select your college or department.',
   'r-year':()=>value('r-ptype')!=='Student'||value('r-year')?'':'Select your year level.',
+  'r-class-session':()=>value('r-ptype')!=='Student'||value('r-class-session')?'':'Select your program.',
+  'r-course':()=>value('r-ptype')!=='Student'||value('r-course').trim()?'':'Enter your course.',
   'r-idno':()=>schoolIdValidationError(value('r-idno').trim(),value('r-ptype')||'Student'),
   'r-dob':()=>birthDateValidationError(value('r-dob'),appState.clinicInformation.TODAY),
   'r-sex':()=>value('r-sex')?'':'Select your sex.',

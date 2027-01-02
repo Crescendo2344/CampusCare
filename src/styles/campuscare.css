@@ -1244,6 +1244,8 @@ tbody tr:hover td{background:var(--overlay)}
 /* ===RESPONSIVE=== */
 @media(max-width:768px){
   #sidebar{transform:translateX(-100%);transition:.25s;box-shadow:var(--glass-shadow-lg)}
+  /* The drawer opens over page content, so it needs the page's own opaque backdrop to stay readable. */
+  #sidebar{background:radial-gradient(38% 42% at 12% 8%,var(--mesh-1),transparent 65%),radial-gradient(50% 55% at 20% 92%,var(--mesh-3),transparent 65%),radial-gradient(55% 60% at 95% 88%,var(--mesh-4),transparent 65%),linear-gradient(var(--glass-surface),var(--glass-surface)),radial-gradient(70% 70% at 50% 50%,var(--mesh-base-1),var(--mesh-base-2)),var(--page-base)}
   #sidebar.open{transform:translateX(0)}
   #main{margin-left:0;padding-bottom:0}
   .grid-2,.form-row{grid-template-columns:1fr}

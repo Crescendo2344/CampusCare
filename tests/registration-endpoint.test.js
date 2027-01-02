@@ -34,7 +34,7 @@ async function fixture({requireEmail=false,confirmationFailure=false,uploadFailu
   await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes('const {emailValidationError,mobileValidationError,normalizePhilippineMobile,createMailDomainValidator,registrationDetailErrors,registrationHealthErrors,authRedirect,existingRegistrationFor,queueConfirmationEmail}=globalThis.__registrationContact;const createClient=globalThis.__registrationClient;const fetch=globalThis.__registrationFetch;\n'+source)+'\n// '+Math.random()).toString('base64'));
   const call=async({details={},source='camera',consent=true,back=true,same=false,type='image/png',documentType='Student ID',token='fixture-captcha',ip='198.51.100.1',xff='',email='fixture@example.test',contact='09175823461',id='1234567',size=null}={})=>{
     const form=new FormData();form.set('email',email);form.set('captcha_token',token);form.set('password',details.password||'Clinic-Pass1!');form.set('selfie_capture_source',source);
-    form.set('metadata',JSON.stringify({first_name:'Ana',last_name:'Reyes',username:'fixture',college:'COE',date_of_birth:'2004-05-06',sex:'Female',blood_type:'O+',height_cm:158,weight_kg:52.5,allergies:'None',emergency_contact_name:'Maria Reyes',emergency_contact_number:'09998524713',year_level:'1',...details,contact_no:contact,id_number:id,person_type:'Student',verification_document_type:documentType,privacy_consent:consent,role:'Administrator',registration_context:'internal'}));
+    form.set('metadata',JSON.stringify({first_name:'Ana',last_name:'Reyes',username:'fixture',college:'COE',date_of_birth:'2004-05-06',sex:'Female',blood_type:'O+',height_cm:158,weight_kg:52.5,allergies:'None',emergency_contact_name:'Maria Reyes',emergency_contact_number:'09998524713',year_level:'1',class_session:'Morning',course:'BS Information Technology',...details,contact_no:contact,id_number:id,person_type:'Student',verification_document_type:documentType,privacy_consent:consent,role:'Administrator',registration_context:'internal'}));
     form.set('selfie',new File(['selfie'],'camera.jpg',{type:'image/jpeg'}));form.set('verification',new File(['document'],'id.png',{type}));if(back)form.set('verification_back',new File([same?'document':'back-document'],'id-back.png',{type:'image/png'}));
     return handler(new Request('https://fixture.test',{method:'POST',headers:{'cf-connecting-ip':ip,'x-forwarded-for':xff,...(size?{'content-length':String(size)}:{})},body:form}));
   };
@@ -144,14 +144,14 @@ test('availability checks answer for well-formed values only and use their own l
 test('registration saves blood type, height, weight, allergies and the emergency contact to the patient record',async()=>{
   const f=await fixture();const r=await f.call({details:{emergency_contact_number:'+639185823461',emergency_contact_name:'  Maria Reyes '}});
   assert.equal(r.status,200);
-  assert.deepEqual(f.updates[1],{blood_type:'O+',height_cm:158,weight_kg:52.5,allergies:'None',emergency_contact_name:'Maria Reyes',emergency_contact_number:'09185823461',year_level:1});
+  assert.deepEqual(f.updates[1],{blood_type:'O+',height_cm:158,weight_kg:52.5,allergies:'None',emergency_contact_name:'Maria Reyes',emergency_contact_number:'09185823461',year_level:1,class_session:'Morning',course:'BS Information Technology'});
   assert.equal(f.creates[0].user_metadata.emergency_contact_number,'09185823461','The sign-up trigger stores the normalized number');
 });
 
 test('registration accepts blank health details and saves the emergency contact given',async()=>{
   const f=await fixture();const r=await f.call({details:{blood_type:'',height_cm:'',weight_kg:'',allergies:''}});
   assert.equal(r.status,200);
-  assert.deepEqual(Object.keys(f.updates[1]).sort(),['emergency_contact_name','emergency_contact_number','year_level']);
+  assert.deepEqual(Object.keys(f.updates[1]).sort(),['class_session','course','emergency_contact_name','emergency_contact_number','year_level']);
   for(const key of ['blood_type','height_cm','weight_kg','allergies'])assert.equal(key in f.creates[0].user_metadata,false,key);
 });
 

@@ -447,6 +447,13 @@ export function updateRegistrationIdentityFields(){
   // Only students have a year level.
   const yearGroup=document.getElementById('r-year-group');
   if(yearGroup){yearGroup.hidden=!isStudent;if(!isStudent){const year=document.getElementById('r-year');if(year)year.value='';}}
+  // Class session and course apply to students only.
+  for(const id of ['r-class-session','r-course']){
+    const group=document.getElementById(id+'-group');
+    if(!group)continue;
+    group.hidden=!isStudent;
+    if(!isStudent)document.getElementById(id).value='';
+  }
   const units=isStudent||isTeaching
     ? appState.documentScanner.REGISTRATION_ACADEMIC_UNITS
     : appState.documentScanner.REGISTRATION_NONTEACHING_DEPARTMENTS;

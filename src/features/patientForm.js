@@ -56,8 +56,7 @@ export function syncPatientFormType(){
     unit.innerHTML='<option value="">Select</option>'+patientUnits(type).map(([value,label])=>`<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`).join('');
     if(patientUnits(type).some(([value])=>value===previous))unit.value=previous;
   }
-  const session=document.getElementById('pm-session-group');
-  if(session)session.hidden=type!=='Student';
+  for(const id of ['pm-class-session','pm-course']){const group=document.getElementById(id)?.closest('.form-group');if(group)group.hidden=type!=='Student';}
   for(const id of ['pm-year-group','pm-major-group']){const group=document.getElementById(id);if(group)group.hidden=type!=='Student';}
   for(const id of ['pm-idno','pm-college','pm-class-session','pm-course'])validateRegistrationField(id,false);
 }
@@ -117,7 +116,7 @@ export function openPatientModal(id=null){
         </div>
         <div class="form-row">
           ${field('pm-idno','Student ID No.',`<input id="pm-idno" inputmode="numeric" autocomplete="off" value="${escapeHtml(pt?.idNo||'')}" ${pt?.idNo?`data-original="${escapeHtml(pt.idNo)}"`:''} ${live('digits')}>`,{required:true,hint:'Student ID numbers have exactly 7 digits.'})}
-          ${field('pm-class-session','Class Session',`<select id="pm-class-session" ${live()}>${options([['Morning'],['Evening']],['Morning','Evening'].includes(pt?.classSession)?pt.classSession:'','Select session')}</select>`,{required:true})}
+          ${field('pm-class-session','Program',`<select id="pm-class-session" ${live()}>${options([['Morning'],['Evening']],['Morning','Evening'].includes(pt?.classSession)?pt.classSession:'','Select program')}</select>`,{required:true})}
         </div>
         <div class="form-row">
           <div class="form-group" id="pm-year-group">

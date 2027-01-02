@@ -185,6 +185,11 @@ Deno.serve(async(req:Request)=>{
     const yearRaw=String(metadata.year_level??"").trim(),yearLevel=Number(yearRaw);
     if((yearRaw||metadata.person_type==="Student")&&!(Number.isInteger(yearLevel)&&yearLevel>=1&&yearLevel<=4))fieldErrors.year_level="Choose 1st to 4th year.";
     delete metadata.year_level;
+    const isStudent=metadata.person_type==="Student";
+    const classSession=String(metadata.class_session??"").trim(),course=String(metadata.course??"").trim();
+    if(isStudent&&!["Morning","Evening"].includes(classSession))fieldErrors.class_session="Select your program.";
+    if(isStudent&&(!course||course.length>120))fieldErrors.course="Enter your course (up to 120 characters).";
+    delete metadata.class_session;delete metadata.course;
     if(!contactRaw)fieldErrors.contact_number="Enter your contact number.";
     if(Object.keys(fieldErrors).length)return json({error:Object.values(fieldErrors)[0],field_errors:fieldErrors},400);
     if(contactRaw){metadata.contact_number=normalizePhilippineMobile(contactRaw);metadata.contact_no=metadata.contact_number;}
@@ -200,7 +205,8 @@ Deno.serve(async(req:Request)=>{
       ...(filled("emergency_contact_name")?{emergency_contact_name:String(metadata.emergency_contact_name)}:{}),
       ...(filled("emergency_contact_number")?{emergency_contact_number:normalizePhilippineMobile(String(metadata.emergency_contact_number))}:{}),
       ...(filled("emergency_contact_address")?{emergency_contact_address:String(metadata.emergency_contact_address)}:{}),
-      ...(yearRaw&&String(metadata.person_type)==="Student"?{year_level:yearLevel}:{})
+      ...(yearRaw&&isStudent?{year_level:yearLevel}:{}),
+      ...(isStudent?{class_session:classSession,course}:{})
     };
     for(const key of ["blood_type","height_cm","weight_kg","allergies","emergency_contact_name","emergency_contact_number","emergency_contact_address"])if(!filled(key))delete metadata[key];
     Object.assign(metadata,health);

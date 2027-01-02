@@ -334,7 +334,7 @@ try{
     // Populate a valid registration and an OCR name mismatch at the requested 25% boundary.
     const fields={'r-fname':'Fixture','r-lname':'Student','r-user':'fixture.student','r-email':'fixture@example.test','r-pass':'Clinic-only-Pass1!','r-pass2':'Clinic-only-Pass1!','r-idno':'1234567','r-contact':'09175823461','r-ename':'Maria Student','r-econtact':'09185823461'};
     for(const [id,value]of Object.entries(fields))await page.locator('#'+id).fill(value);
-    await page.locator('#r-college').selectOption({index:0});await page.locator('#r-sex').selectOption('Male');await page.locator('#r-blood').selectOption('O+');await page.locator('#r-year').selectOption({index:1});
+    await page.locator('#r-college').selectOption({index:0});await page.locator('#r-sex').selectOption('Male');await page.locator('#r-blood').selectOption('O+');await page.locator('#r-year').selectOption({index:1});await page.locator('#r-class-session').selectOption('Evening');await page.locator('#r-course').fill('BS Information Technology');
     await page.evaluate(()=>{
       // The date picker stores its chosen date in a hidden field.
       document.getElementById('r-dob').value='2000-01-01';
